@@ -1,0 +1,2427 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="manifest" href="./manifest.json">
+  <title>Support Division Calendar</title>
+
+  <script>
+    window.onerror = function (msg, url, lineNo, columnNo, error) {
+      var errorDiv = document.createElement('div');
+      errorDiv.id = 'runtime-error-overlay';
+      errorDiv.style.cssText = 'position:fixed; top:20px; left:20px; right:20px; background:#fff1f2; border:2px solid #be123c; color:#9f1239; padding:24px; border-radius:16px; z-index:999999; shadow:0 20px 25px -5px rgb(0 0 0 / 0.1); font-family:sans-serif; animate-fade-in;';
+
+      var title = document.createElement('h3');
+      title.innerText = '⚠️ [런타임 에러 발생]';
+      title.style.margin = '0 0 10px 0';
+
+      var message = document.createElement('p');
+      message.innerText = msg;
+      message.style.fontSize = '14px';
+      message.style.fontWeight = 'bold';
+
+      var stack = document.createElement('pre');
+      stack.innerText = error ? error.stack : 'No stack trace available';
+      stack.style.fontSize = '11px';
+      stack.style.background = 'rgba(0,0,0,0.05)';
+      stack.style.padding = '10px';
+      stack.style.borderRadius = '8px';
+      stack.style.overflowX = 'auto';
+      stack.style.marginTop = '15px';
+
+      var closeBtn = document.createElement('button');
+      closeBtn.innerText = '확인 및 닫기';
+      closeBtn.style.cssText = 'margin-top:20px; background:#be123c; color:white; border:none; padding:10px 20px; border-radius:8px; font-weight:bold; cursor:pointer;';
+      closeBtn.onclick = function () { errorDiv.remove(); };
+
+      errorDiv.appendChild(title);
+      errorDiv.appendChild(message);
+      errorDiv.appendChild(stack);
+      errorDiv.appendChild(closeBtn);
+
+      document.body.appendChild(errorDiv);
+      return false;
+    };
+  </script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f8fafc',
+              100: '#f1f5f9',
+              200: '#e2e8f0',
+              300: '#cbd5e1',
+              400: '#94a3b8',
+              500: '#64748b',
+              600: '#475569',
+              700: '#334155',
+              800: '#1e293b',
+              900: '#0f172a',
+            },
+            accent: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          animation: {
+            'fade-in': 'fadeIn 0.3s ease-out forwards',
+            'slide-up': 'slideUp 0.4s cubic-bezier(0, 0, 0.2, 1) forwards',
+            'scale-up': 'scaleUp 0.2s ease-out forwards',
+          },
+          keyframes: {
+            fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+            slideUp: { '0%': { transform: 'translateY(10px)', opacity: '0' }, '100%': { transform: 'translateY(0)', opacity: '1' } },
+            scaleUp: { '0%': { transform: 'scale(0.95)', opacity: '0' }, '100%': { transform: 'scale(1)', opacity: '1' } },
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      letter-spacing: -0.01em;
+      background-color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    ::-webkit-scrollbar {
+      display: none !important;
+    }
+
+    * {
+      -ms-overflow-style: none !important;
+      scrollbar-width: none !important;
+    }
+
+    .glass-effect {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .calendar-grid {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+
+    input:focus {
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+    }
+
+    .premium-card {
+      background: white;
+      border: 1px solid rgba(226, 232, 240, 0.6);
+      border-radius: 20px;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .premium-card:hover {
+      border-color: rgba(79, 70, 229, 0.3);
+      box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05);
+      transform: translateY(-2px);
+    }
+
+    .touch-active:active {
+      transform: scale(0.96);
+      transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+      opacity: 0.9;
+    }
+
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+    }
+
+    .animate-fade-in {
+      animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes bounceIn {
+      0% {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .toast-anim {
+      animation: bounceIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+  </style>
+
+  <!-- React & ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js" crossorigin></script>
+
+  <!-- Supabase SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin></script>
+
+</head>
+
+<body class="text-brand-800 antialiased h-screen w-screen overflow-hidden flex">
+  <div id="root" class="h-full w-full flex"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = window.React;
+
+    const SUPABASE_URL = "https://iyxkdmyioxnnbbjmdlcr.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_9nA_gNrMUucxt_CAJjkMSQ_2BAwCHFc";
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const format = (date, fmt) => {
+      if (!date) return '';
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      const dow = ['일', '월', '화', '수', '목', '금', '토'][date.getDay()];
+      if (fmt === 'yyyy-MM-dd') return `${y}-${m}-${d}`;
+      if (fmt === 'yyyy년 M월') return `${y}년 ${date.getMonth() + 1}월`;
+      if (fmt === 'yyyy년 M월 d일') return `${y}년 ${date.getMonth() + 1}월 ${date.getDate()}일`;
+      if (fmt === 'd') return `${date.getDate()}`;
+      if (fmt === 'yyyy-MM-dd (eee)') return `${y}-${m}-${d} (${dow})`;
+      if (fmt === 'MM/dd') return `${m}/${d}`;
+      if (fmt === 'M/d') return `${date.getMonth() + 1}/${date.getDate()}`;
+      if (fmt === 'EEE') return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getDay()];
+      if (fmt === 'MMMM yyyy') return date.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      if (fmt === 'MMMM dd, yyyy') return date.toLocaleString('en-US', { month: 'long', day: '2-digit', year: 'numeric' });
+      return '';
+    };
+    const addMonths = (date, amount) => {
+      const d = new Date(date);
+      d.setMonth(d.getMonth() + amount);
+      return d;
+    };
+    const subMonths = (date, amount) => new Date(date.getFullYear(), date.getMonth() - amount, 1);
+    const startOfMonth = (date) => new Date(date.getFullYear(), date.getMonth(), 1);
+    const endOfMonth = (date) => new Date(date.getFullYear(), date.getMonth() + 1, 0);
+    const startOfWeek = (date) => { const d = new Date(date); d.setDate(d.getDate() - d.getDay()); return d; };
+    const endOfWeek = (date) => { const d = new Date(date); d.setDate(d.getDate() + (6 - d.getDay())); return d; };
+    const isSameMonth = (d1, d2) => d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth();
+    const isSameDay = (d1, d2) => d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth() && d1.getDate() === d2.getDate();
+    const addDays = (date, amount) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + amount);
+    const parseISO = (str) => {
+      if (!str) return new Date();
+      const parts = str.split(/[- .:]/);
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      const d = parseInt(parts[2], 10);
+      if (isNaN(y) || isNaN(m) || isNaN(d)) return new Date();
+      return new Date(y, m - 1, d);
+    };
+    const isAfter = (d1, d2) => d1 > d2;
+
+    const formatTimeInput = (val) => {
+      let v = val.replace(/[^0-9]/g, '');
+      if (v.length > 4) v = v.slice(0, 4);
+      if (v.length >= 3) return `${v.slice(0, 2)}:${v.slice(2)}`;
+      return v;
+    };
+
+    const Icons = {
+      ChevronLeft: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>,
+      ChevronRight: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>,
+      Plus: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="M12 5v14" /></svg>,
+      X: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>,
+      Trash: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /></svg>,
+      Menu: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12" /><line x1="4" x2="20" y1="6" y2="6" /><line x1="4" x2="20" y1="18" y2="18" /></svg>,
+      Calendar: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2" /><line x1="16" x2="16" y1="2" y2="6" /><line x1="8" x2="8" y1="2" y2="6" /><line x1="3" x2="21" y1="10" y2="10" /></svg>,
+      List: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" x2="21" y1="6" y2="6" /><line x1="8" x2="21" y1="12" y2="12" /><line x1="8" x2="21" y1="18" y2="18" /><line x1="3" x2="3.01" y1="6" y2="6" /><line x1="3" x2="3.01" y1="12" y2="12" /><line x1="3" x2="3.01" y1="18" y2="18" /></svg>,
+      MapPin: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>,
+      User: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>,
+      Settings: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg>,
+      Filter: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" /></svg>,
+      Lock: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>,
+      Globe: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>,
+      Users: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>,
+      Edit: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>,
+      Clock: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>,
+      Bell: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>,
+      Send: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>,
+      Grip: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="5" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="9" cy="19" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="15" cy="19" r="1" /></svg>,
+      Check: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>,
+      Search: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>,
+      Copy: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>,
+      Mail: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>,
+      Circle: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /></svg>
+    };
+
+    const pastelColors = [
+      { id: 'c1', bg: '#ffc1cc', text: '#902a3a', defaultLabel: '사내 회의' }, { id: 'c2', bg: '#ffdfa3', text: '#8b6016', defaultLabel: '외부 미팅' },
+      { id: 'c3', bg: '#ffeea3', text: '#8c7d1e', defaultLabel: '집중 업무' }, { id: 'c4', bg: '#c8e6c9', text: '#2e7d32', defaultLabel: '휴가' },
+      { id: 'c5', bg: '#bdede0', text: '#1b6e5c', defaultLabel: '청록' }, { id: 'c6', bg: '#b3e5fc', text: '#0277bd', defaultLabel: '하늘' },
+      { id: 'c7', bg: '#c5cae9', text: '#283593', defaultLabel: '기념일' }, { id: 'c8', bg: '#e1bee7', text: '#6a1b9a', defaultLabel: '포도' },
+      { id: 'c9', bg: '#d7ccc8', text: '#4e342e', defaultLabel: '브라운' }, { id: 'c10', bg: '#cfd8dc', text: '#37474f', defaultLabel: '그레이' }
+    ];
+
+    const useLocalStorage = (key, initialValue) => {
+      const [storedValue, setStoredValue] = useState(() => {
+        try { const item = window.localStorage.getItem(key); return item ? JSON.parse(item) : initialValue; } catch (error) { return initialValue; }
+      });
+      const setValue = value => {
+        try { const valueToStore = value instanceof Function ? value(storedValue) : value; setStoredValue(valueToStore); window.localStorage.setItem(key, JSON.stringify(valueToStore)); } catch (error) { }
+      };
+      return [storedValue, setValue];
+    };
+
+    const ToastAlert = ({ message, onClose }) => {
+      if (!message) return null;
+      return (
+        <div className="fixed bottom-6 right-6 bg-brand-800 text-white px-5 py-3.5 rounded-xl shadow-2xl z-[1000] flex items-center justify-between gap-4 border border-brand-700 toast-anim">
+          <div className="flex items-center gap-3">
+            <div className="bg-blue-500 rounded-full p-1.5 shadow-sm text-white"><Icons.Bell /></div>
+            <div className="text-sm font-bold tracking-tight">{message}</div>
+          </div>
+          <button onClick={onClose} className="text-brand-400 hover:text-white transition-colors bg-brand-900 bg-opacity-50 p-1 rounded-full"><Icons.X /></button>
+        </div>
+      );
+    };
+
+    const Login = () => {
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [loading, setLoading] = useState(false);
+      const [isSignUp, setIsSignUp] = useState(false);
+
+      const handleAuth = async (e) => {
+        e.preventDefault();
+        setLoading(true);
+        try {
+          if (isSignUp) {
+            // [NEW] Whitelist Check
+            const { data: allowed, error: checkError } = await supabase.from('allowed_users').select('email').eq('email', email).maybeSingle();
+            if (checkError) throw checkError;
+            if (!allowed) {
+              alert('회원가입 권한이 없습니다. 관리자에게 승인을 요청해 주세요 (allowed_users 리스트 확인 필요).');
+              return;
+            }
+            const { error } = await supabase.auth.signUp({ email, password });
+            if (error) throw error;
+            alert('가입 확인 이메일을 확인해주세요!');
+          } else {
+            const { error } = await supabase.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+          }
+        } catch (err) { alert(err.message); }
+        finally { setLoading(false); }
+      };
+
+      return (
+        <div className="h-screen w-screen flex items-center justify-center bg-brand-50 p-4">
+          <div className="bg-white p-10 rounded-[2.5rem] shadow-2xl w-full max-w-md border border-brand-100 animate-fade-in text-center">
+            <div className="inline-block bg-brand-800 text-white p-4 rounded-[2rem] shadow-lg mb-6 rotate-12"><Icons.Calendar /></div>
+            <h1 className="text-3xl font-black text-brand-800 tracking-tighter mb-2">Support Division</h1>
+            <p className="text-brand-400 font-bold uppercase tracking-widest text-[10px] mb-10">PWA Management System</p>
+            <form onSubmit={handleAuth} className="space-y-6 text-left">
+              <div className="space-y-2">
+                <label className="text-xs font-black text-brand-400 uppercase tracking-widest ml-1">Email Address</label>
+                <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@company.com" required className="w-full bg-brand-50 border border-brand-200 px-5 py-4 rounded-2xl text-sm font-bold outline-none focus:border-brand-500 focus:bg-white transition-all shadow-inner" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-black text-brand-400 uppercase tracking-widest ml-1">Password</label>
+                <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required className="w-full bg-brand-50 border border-brand-200 px-5 py-4 rounded-2xl text-sm font-bold outline-none focus:border-brand-500 focus:bg-white transition-all shadow-inner" />
+              </div>
+              <button type="submit" disabled={loading} className="w-full bg-brand-800 text-white py-5 rounded-2xl font-black text-sm shadow-xl hover:bg-brand-900 active:scale-[0.98] transition-all disabled:opacity-50">
+                {loading ? '처리 중...' : (isSignUp ? '계정 생성하기' : '로그인 접속')}
+              </button>
+            </form>
+            <div className="mt-8 pt-8 border-t border-brand-50">
+              <button onClick={() => setIsSignUp(!isSignUp)} className="text-sm font-black text-brand-400 hover:text-brand-800 transition-colors uppercase tracking-tight">
+                {isSignUp ? '이미 계정이 있으신가요? 로그인' : '아직 계정이 없으신가요? 가입하기'}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const ParticipantSelector = ({ selectedIds, onChange, userList }) => {
+      const [search, setSearch] = useState('');
+      const [isOpen, setIsOpen] = useState(false);
+      const wrapperRef = useRef(null);
+      const selectableUsers = userList.filter(u => !u.is_admin);
+      const filtered = selectableUsers.filter(u => (u.name || '').includes(search));
+
+      useEffect(() => {
+        const handleClickOutside = (e) => { if (wrapperRef.current && !wrapperRef.current.contains(e.target)) setIsOpen(false); };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+      }, []);
+
+      const toggleUser = (id) => {
+        const ids = selectedIds || [];
+        if (ids.includes(id)) onChange(ids.filter(x => x !== id));
+        else onChange([...ids, id]);
+      };
+
+      const ids = selectedIds || [];
+
+      return (
+        <div className="relative flex-1 min-w-[120px] md:min-w-[200px]" ref={wrapperRef} onMouseLeave={() => setIsOpen(false)}>
+          <div className="flex -space-x-2 overflow-hidden items-center group cursor-pointer" onMouseEnter={() => setIsOpen(true)}>
+            {ids.length === 0 ? (
+              <div className="w-8 h-8 rounded-full bg-slate-100 border-2 border-white flex items-center justify-center text-slate-400 group-hover:bg-slate-900 group-hover:text-white transition-all shadow-sm">
+                <Icons.User className="w-4 h-4" />
+              </div>
+            ) : (
+              ids.map(id => {
+                const u = userList.find(x => x.id === id);
+                return (
+                  <div key={id} className="w-8 h-8 rounded-full bg-slate-900 border-2 border-white flex items-center justify-center text-white text-[10px] font-black shadow-md ring-2 ring-transparent group-hover:ring-indigo-600/20 transition-all">
+                    {u?.name ? u.name[0] : 'U'}
+                  </div>
+                );
+              })
+            )}
+          </div>
+          {isOpen && (
+            <div className="absolute left-0 right-0 bg-white border border-brand-200 rounded-xl shadow-2xl z-[300] overflow-hidden animate-fade-in top-full mt-1">
+              <div className="p-2 border-b border-brand-100 bg-brand-50">
+                <input type="text" autoFocus placeholder="검색..." value={search} onChange={e => setSearch(e.target.value)} className="w-full text-xs bg-white border border-brand-100 rounded-lg px-3 py-2 outline-none focus:border-brand-500 transition-colors shadow-sm" />
+              </div>
+              <div className="max-h-48 overflow-y-auto no-scrollbar">
+                {filtered.length === 0 ? (
+                  <div className="p-4 text-center text-xs text-brand-400 font-bold">결과 없음</div>
+                ) : (
+                  <>
+                    {filtered.map(u => (
+                      <div key={u.id} onClick={() => toggleUser(u.id)} className="flex items-center px-4 py-3 hover:bg-brand-50 cursor-pointer border-b border-brand-50 last:border-0">
+                        <div className={`w-4 h-4 rounded border flex items-center justify-center mr-3 transition-colors ${ids.includes(u.id) ? 'bg-brand-800 border-brand-800 text-white' : 'border-brand-300'}`}>
+                          {ids.includes(u.id) && <Icons.Check className="w-3 h-3" />}
+                        </div>
+                        <span className="text-sm font-bold text-brand-700">{u.name}</span>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    const EventModal = ({ isOpen, onClose, onSave, onSaveMultiple, onDelete, selectedDate, eventToEdit, userList, visibleCalendars, currentUser }) => {
+      const defaultCalId = visibleCalendars.length > 0 ? visibleCalendars[0].id : '';
+      const [formData, setFormData] = useState({ title: '', start_date: '', end_date: '', start_time: '', end_time: '', calendar_id: defaultCalId, color_id: pastelColors[5].id, location: '', participants: [], memo: '', priority: 'medium' });
+      const [recurrence, setRecurrence] = useState('none');
+      const [recurrence_end, setRecurrenceEnd] = useState('');
+      const [repeatCount, setRepeatCount] = useState(1);
+      const [isDeletePromptOpen, setIsDeletePromptOpen] = useState(false);
+      const [isCopyMode, setIsCopyMode] = useState(false);
+
+      useEffect(() => {
+        if (isOpen) {
+          if (isCopyMode) return;
+          setRecurrence('none'); setRecurrenceEnd(''); setIsDeletePromptOpen(false); setRepeatCount(1); setIsCopyMode(false);
+          if (eventToEdit) setFormData({ 
+            ...eventToEdit, 
+            start_date: eventToEdit.start_date, 
+            end_date: eventToEdit.end_date || '',
+            participants: eventToEdit.participants || [],
+            memo: eventToEdit.memo || '',
+            priority: eventToEdit.priority || 'medium',
+            location: eventToEdit.location || ''
+          });
+          else setFormData({ title: '', start_date: selectedDate ? format(selectedDate, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'), end_date: '', start_time: '', end_time: '', calendar_id: defaultCalId, color_id: pastelColors[5].id, location: '', participants: [], memo: '', priority: 'medium' });
+        }
+      }, [isOpen, eventToEdit, selectedDate, defaultCalId, isCopyMode]);
+
+      if (!isOpen) return null;
+      const calLabels = visibleCalendars.find(c => c.id === formData.calendar_id)?.labels || {};
+
+      const handleSaveEvent = (e) => {
+        e.preventDefault();
+        if (!formData.title.trim() || !formData.calendar_id) return;
+        const baseId = (eventToEdit && !isCopyMode) ? eventToEdit.id : Date.now().toString();
+        const basePayload = { ...formData, title: formData.title.trim(), calendar_id: formData.calendar_id, start_time: (formData.start_time || '').replace(/[^0-9:]/g, ''), end_time: (formData.end_time || '').replace(/[^0-9:]/g, ''), participants: formData.participants || [], memo: formData.memo || '', priority: formData.priority || 'medium', is_completed: false };
+
+        const start = parseISO(formData.start_date);
+        const finish = formData.end_date ? parseISO(formData.end_date) : start;
+
+        if (isAfter(finish, start)) {
+          let cur = start; const evList = []; let idx = 0;
+          while (cur <= finish) { evList.push({ ...basePayload, id: baseId + '_' + idx, base_id: baseId, start_date: format(cur, 'yyyy-MM-dd'), is_multi_day: true }); cur = addDays(cur, 1); idx++; }
+          onSaveMultiple(evList); onClose(); setIsCopyMode(false); return;
+        }
+        const eventPayload = { ...basePayload, id: baseId, start_date: formData.start_date };
+        if (recurrence !== 'none') {
+          if (!recurrence_end) { alert('반복 종료일을 지정해주세요.'); return; }
+          let evList = []; let cur = parseISO(formData.start_date); let end = parseISO(recurrence_end); let count = 0;
+          while (cur <= end && count < 366) { evList.push({ ...eventPayload, id: baseId + '_' + count, start_date: format(cur, 'yyyy-MM-dd'), recurrence_id: 'rec_' + baseId }); if (recurrence === 'daily') cur = addDays(cur, 1); else if (recurrence === 'weekly') cur = addDays(cur, 7); else if (recurrence === 'monthly') cur = addMonths(cur, 1); count++; }
+          onSaveMultiple(evList); onClose(); setIsCopyMode(false);
+        } else {
+          onSave(eventPayload);
+          onClose();
+          setIsCopyMode(false);
+        }
+      };
+
+      const selectedColorTheme = pastelColors.find(c => c.id === formData.color_id) || pastelColors[0];
+
+      return (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-brand-900 bg-opacity-40 backdrop-blur-sm px-4">
+          <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl flex flex-col max-h-[90vh] animate-fade-in border border-brand-200 overflow-hidden">
+            <div className="flex justify-between items-center px-6 py-4 border-b" style={{ backgroundColor: selectedColorTheme.bg }}>
+              <h2 className="text-base font-black" style={{ color: selectedColorTheme.text }}>{isCopyMode ? '일정 복사 등록' : (eventToEdit ? '일정 수정' : '새 일정 등록')}</h2>
+              <button onClick={() => { onClose(); setIsCopyMode(false); }} style={{ color: selectedColorTheme.text }}><Icons.X /></button>
+            </div>
+            <div className="overflow-y-auto px-6 py-6 no-scrollbar">
+              <form id="event-form" onSubmit={handleSaveEvent} className="space-y-6">
+                <input type="text" value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} placeholder="일정 제목" required className="w-full text-xl font-bold border-b-2 border-brand-200 py-2 outline-none focus:border-brand-600 transition-colors" />
+                <div className="bg-brand-50 rounded-2xl p-5 space-y-4">
+                  <div className="flex items-center gap-2 flex-wrap"><div className="w-10 text-brand-400 text-[10px] font-black uppercase">Start</div><input type="date" max="9999-12-31" required value={formData.start_date || ''} onChange={e => setFormData({ ...formData, start_date: e.target.value })} className="flex-1 min-w-[120px] bg-white border border-brand-200 rounded-xl text-sm font-bold px-3 py-2.5" /><input type="text" placeholder="HH:MM" maxLength="5" value={formData.start_time || ''} onChange={e => setFormData({ ...formData, start_time: formatTimeInput(e.target.value) })} className="w-24 bg-white border border-brand-200 rounded-xl text-sm font-bold px-3 py-2.5 text-center" /></div>
+                  <div className="flex items-center gap-2 flex-wrap"><div className="w-10 text-brand-400 text-[10px] font-black uppercase">End</div><input type="date" max="9999-12-31" value={formData.end_date || ''} onChange={e => setFormData({ ...formData, end_date: e.target.value })} className="flex-1 min-w-[120px] bg-white border border-brand-200 rounded-xl text-sm font-bold px-3 py-2.5" /><input type="text" placeholder="HH:MM" maxLength="5" value={formData.end_time || ''} onChange={e => setFormData({ ...formData, end_time: formatTimeInput(e.target.value) })} className="w-24 bg-white border border-brand-200 rounded-xl text-sm font-bold px-3 py-2.5 text-center" /></div>
+                  <div className="flex items-center gap-4 pt-2"><div className="text-brand-400"><Icons.MapPin /></div><input type="text" placeholder="장소 직접 입력" value={formData.location} onChange={e => setFormData({ ...formData, location: e.target.value })} className="flex-1 bg-transparent border-b border-brand-200 px-1 py-1 text-sm font-bold text-brand-700 outline-none focus:border-brand-600" /></div>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-black text-brand-400 mb-3 ml-1 uppercase tracking-widest">라벨 색상</label>
+                  <div className="grid grid-cols-5 gap-2">
+                    {pastelColors.map(c => {
+                      const labelName = calLabels[c.id] || c.defaultLabel;
+                      const isSelected = formData.color_id === c.id;
+                      return (
+                        <button key={c.id} type="button" onClick={() => setFormData({ ...formData, color_id: c.id })} className={`flex flex-col items-center justify-center p-2 rounded-xl border-2 transition-all ${isSelected ? 'bg-white shadow-md' : 'border-transparent opacity-40 grayscale hover:grayscale-0 hover:opacity-100'}`} style={{ borderColor: isSelected ? c.text : 'transparent' }}>
+                          <div className="w-6 h-6 rounded-full mb-1" style={{ backgroundColor: c.bg }}></div>
+                          <span className="text-[9px] font-black truncate w-full" style={{ color: isSelected ? c.text : '#94a3b8' }}>{labelName}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5"><label className="text-[10px] font-black text-slate-400 ml-1 uppercase">Calendar</label><select value={formData.calendar_id || ''} onChange={e => setFormData({ ...formData, calendar_id: e.target.value })} className="w-full border border-slate-200 px-3 py-3 rounded-xl text-sm font-bold bg-white/50 backdrop-blur-sm focus:bg-white transition-all">{visibleCalendars.map(cal => <option key={cal.id} value={cal.id}>{cal.name}</option>)}</select></div>
+                  <div className="space-y-1.5"><label className="text-[10px] font-black text-slate-400 ml-1 uppercase">Priority</label><select value={formData.priority} onChange={e => setFormData({ ...formData, priority: e.target.value })} className="w-full border border-slate-200 px-3 py-3 rounded-xl text-sm font-bold bg-white/50 backdrop-blur-sm focus:bg-white transition-all"><option value="high">🔴 High</option><option value="medium">🟠 Medium</option><option value="low">🟢 Low</option></select></div>
+                </div>
+                <div className="space-y-1.5"><label className="text-[10px] font-black text-slate-400 ml-1 uppercase">Attendees</label><ParticipantSelector selectedIds={formData.participants} onChange={ids => setFormData({ ...formData, participants: ids })} userList={userList} /></div>
+
+                <div className="bg-brand-50/50 p-4 rounded-2xl border border-brand-100 space-y-3">
+                  <div className="flex items-center gap-2 mb-1">
+                    <Icons.Clock className="w-3.5 h-3.5 text-brand-400" />
+                    <label className="text-[10px] font-black text-brand-400 uppercase tracking-widest">일정 반복 설정</label>
+                  </div>
+                  <div className="flex gap-1.5">
+                    {[
+                      { id: 'none', label: '안함' },
+                      { id: 'daily', label: '매일' },
+                      { id: 'weekly', label: '매주' },
+                      { id: 'monthly', label: '매월' }
+                    ].map(r => (
+                      <button key={r.id} type="button" onClick={() => setRecurrence(r.id)} className={`flex-1 py-2.5 text-[11px] font-black rounded-xl transition-all border ${recurrence === r.id ? 'bg-brand-800 text-white border-brand-800 shadow-md' : 'bg-white text-brand-400 border-brand-200 hover:border-brand-300'}`}>
+                        {r.label}
+                      </button>
+                    ))}
+                  </div>
+                  {recurrence !== 'none' && (
+                    <div className="flex items-center gap-3 pt-2 animate-fade-in">
+                      <span className="text-xs font-bold text-brand-600 shrink-0">반복 종료일</span>
+                      <input type="date" value={recurrence_end} onChange={e => setRecurrenceEnd(e.target.value)} className="flex-1 bg-white border border-brand-200 px-3 py-2 rounded-xl text-sm font-bold outline-none focus:border-brand-500" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-1.5"><label className="text-[10px] font-black text-slate-400 ml-1 uppercase">Brief Note</label><textarea rows="3" value={formData.memo} onChange={e => setFormData({ ...formData, memo: e.target.value })} placeholder="Assignment details..." className="w-full border border-slate-200 px-5 py-4 rounded-2xl text-[13px] font-bold bg-slate-50 focus:bg-white focus:border-indigo-600 outline-none transition-all shadow-inner" /></div>
+              </form>
+            </div>
+            <div className="px-8 py-6 border-t bg-slate-50 flex items-center justify-between">
+              <div>
+                {eventToEdit && !isDeletePromptOpen && !isCopyMode && (
+                  <button onClick={() => setIsDeletePromptOpen(true)} className="text-red-500 hover:bg-red-50 p-2.5 rounded-xl transition-colors"><Icons.Trash /></button>
+                )}
+                {isDeletePromptOpen && (
+                  <div className="flex gap-2">
+                    <button onClick={() => { onDelete(eventToEdit.id); onClose(); }} className="bg-red-500 text-white text-[11px] font-black px-3 py-2 rounded-lg">단일 삭제</button>
+                    {(eventToEdit.recurrence_id || eventToEdit.base_id) && (
+                      <button onClick={() => { onDelete(eventToEdit.id, eventToEdit.recurrence_id, eventToEdit.base_id); onClose(); }} className="bg-red-800 text-white text-[11px] font-black px-3 py-2 rounded-lg">전체 삭제</button>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div className="flex gap-3">
+                {eventToEdit && !isDeletePromptOpen && !isCopyMode && (
+                  <button type="button" onClick={() => {
+                    setIsCopyMode(true);
+                    setFormData({ ...formData, id: null, recurrence_id: null, title: formData.title.trim() });
+                  }} className="px-6 py-3 text-brand-600 font-bold bg-brand-50 border border-brand-200 rounded-xl text-sm hover:bg-brand-100 transition-all">이 일정 복사</button>
+                )}
+                <button onClick={() => { onClose(); setIsCopyMode(false); }} className="px-6 py-3 text-slate-600 font-bold border border-slate-200 rounded-xl text-sm hover:bg-white transition-colors">취소</button>
+                <button form="event-form" type="submit" className="px-10 py-3 text-white font-black rounded-xl text-sm shadow-xl hover:brightness-90 transition-all" style={{ backgroundColor: selectedColorTheme.text }}>
+                  {isCopyMode ? '복사본 저장' : '일정 저장'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const CalendarManagementModal = ({ isOpen, onClose, calendars, userList, currentUser, onAdd, onDelete, onUpdate }) => {
+      const [name, setName] = useState('');
+      const [visibility, setVisibility] = useState('public');
+      const [sharedWith, setSharedWith] = useState([]);
+      const [isEditing, setIsEditing] = useState(null); // id of calendar being edited
+      const [showShare, setShowShare] = useState(false);
+
+      useEffect(() => {
+        if (!isOpen) { 
+          setName(''); setVisibility('public'); setSharedWith([]); setIsEditing(null); setShowShare(false); 
+        }
+      }, [isOpen]);
+
+      if (!isOpen) return null;
+
+      const handleSave = (e) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        
+        if (isEditing) {
+          onUpdate(isEditing, { name, visibility, shared_with: visibility === 'shared' ? sharedWith : [] });
+        } else {
+          onAdd({ name, visibility, shared_with: visibility === 'shared' ? sharedWith : [], color_id: 'c1' });
+        }
+        onClose();
+      };
+
+      const startEdit = (c) => {
+        setIsEditing(c.id);
+        setName(c.name);
+        setVisibility(c.visibility);
+        setSharedWith(c.shared_with || []);
+      };
+
+      const toggleUser = (uid) => {
+        setSharedWith(prev => prev.includes(uid) ? prev.filter(id => id !== uid) : [...prev, uid]);
+      };
+
+      return (
+        <>
+          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/40 backdrop-blur-md px-4 animate-fade-in">
+            <div className="bg-white rounded-[2.5rem] w-full max-w-md shadow-2xl flex flex-col max-h-[85vh] overflow-hidden border border-slate-200/60 animate-scale-up">
+              <div className="px-8 py-8 border-b border-slate-100/60 flex justify-between items-center bg-white/50 backdrop-blur-sm">
+                <div>
+                  <h2 className="text-2xl font-black text-slate-900 tracking-tight">{isEditing ? 'Edit Calendar' : 'Manage Calendars'}</h2>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">Resource Governance</p>
+                </div>
+                <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-xl transition-all text-slate-400"><Icons.X /></button>
+              </div>
+
+              <div className="p-8 bg-slate-50/50 border-b border-slate-100/60 transition-all">
+                <form onSubmit={handleSave} className="space-y-4">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Calendar Identity</label>
+                    <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. 인사팀" className="w-full px-5 py-4 rounded-2xl border border-slate-200 bg-white text-[13px] font-bold outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/5 transition-all shadow-sm" />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Access Level</label>
+                    <div className="flex bg-slate-200/50 rounded-2xl p-1.5 shadow-inner">
+                      {['public', 'shared', 'private'].map(v => (
+                        <button key={v} type="button" onClick={() => setVisibility(v)} className={`flex-1 py-2.5 text-[10px] font-black rounded-xl transition-all uppercase tracking-widest ${visibility === v ? 'bg-white shadow-lg text-slate-900' : 'text-slate-400 hover:text-slate-600'}`}>
+                          {v}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {visibility === 'shared' && (
+                    <div className="space-y-2">
+                       <div className="flex justify-between items-center">
+                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Shared Participants ({sharedWith.length})</label>
+                         <button type="button" onClick={() => setShowShare(!showShare)} className="text-[10px] font-black text-indigo-600 uppercase tracking-widest px-2 py-1 bg-white rounded-lg border border-slate-200 shadow-sm">{showShare ? 'Hide' : 'Select Users'}</button>
+                       </div>
+                       {showShare && (
+                         <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto p-4 bg-white rounded-2xl border border-slate-200 shadow-inner no-scrollbar">
+                           {userList.filter(u => u.id !== currentUser.id).map(u => (
+                             <button key={u.id} type="button" onClick={() => toggleUser(u.id)} className={`p-3 rounded-xl text-[11px] font-bold text-left transition-all border flex items-center justify-between ${sharedWith.includes(u.id) ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-slate-50 border-slate-100 text-slate-500'}`}>
+                               <span className="truncate">{u.name}</span>
+                               {sharedWith.includes(u.id) && <Icons.Check className="w-3 h-3" />}
+                             </button>
+                           ))}
+                         </div>
+                       )}
+                    </div>
+                  )}
+
+                  <div className="flex gap-2">
+                    <button type="submit" className="flex-1 bg-slate-900 text-white py-4 rounded-2xl text-[11px] font-black uppercase tracking-widest shadow-xl shadow-slate-900/20 active:scale-95 transition-all">{isEditing ? 'Update Resource' : 'Create Resource'}</button>
+                    {isEditing && <button type="button" onClick={() => setIsEditing(null)} className="px-6 py-4 bg-white text-slate-400 border border-slate-200 rounded-2xl text-[11px] font-black uppercase">Cancel</button>}
+                  </div>
+                </form>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-6 space-y-3 no-scrollbar bg-white">
+                {calendars.map(c => {
+                  const isOwner = c.owner_id === currentUser.id || currentUser.is_admin;
+                  return (
+                    <div key={c.id} className="flex justify-between items-center p-5 bg-slate-50/50 border border-slate-100 rounded-2xl group hover:border-indigo-600/30 hover:bg-white transition-all">
+                      <div className="flex flex-col min-w-0 flex-1">
+                        <span className="font-black text-slate-900 text-[13px] tracking-tight truncate">{c.name}</span>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className={`text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md ${c.visibility === 'public' ? 'bg-indigo-100 text-indigo-600' : c.visibility === 'shared' ? 'bg-amber-100 text-amber-600' : 'bg-slate-200 text-slate-500'}`}>{c.visibility}</span>
+                          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">· {userList.find(u => u.id === c.owner_id)?.name || 'System'}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                         {isOwner && (
+                           <>
+                             <button onClick={() => startEdit(c)} className="text-slate-300 hover:text-indigo-600 p-2 transform hover:scale-110 transition-all"><Icons.Edit className="w-4 h-4" /></button>
+                             <button onClick={() => onDelete(c.id)} className="text-slate-300 hover:text-red-500 p-2 transform hover:scale-110 transition-all"><Icons.Trash className="w-4 h-4" /></button>
+                           </>
+                         )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </>
+      );
+    };
+
+    const LabelSettingsModal = ({ isOpen, onClose, currentUser, activeCalendar, onSaveLabels }) => {
+      const [localMap, setLocalMap] = useState({});
+      const [loading, setLoading] = useState(false);
+
+      useEffect(() => { 
+        if (isOpen && activeCalendar) {
+          setLocalMap(activeCalendar.labels || {}); 
+        }
+      }, [isOpen, activeCalendar]);
+
+      if (!isOpen || !activeCalendar) return null;
+
+      const isOwner = activeCalendar.owner_id === currentUser.id || currentUser.is_admin;
+
+      const handleSave = async () => {
+        if (!isOwner) return;
+        setLoading(true);
+        await onSaveLabels(activeCalendar.id, localMap);
+        setLoading(false);
+        onClose();
+      };
+
+      return (
+        <>
+          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/40 backdrop-blur-md px-4 animate-fade-in">
+            <div className="bg-white rounded-[3rem] w-full max-w-sm shadow-2xl flex flex-col max-h-[85vh] overflow-hidden border border-slate-200/60 animate-scale-up">
+              <div className="px-8 py-8 border-b border-slate-100/60 flex justify-between items-center">
+                <div className="min-w-0">
+                  <h2 className="text-2xl font-black text-slate-900 tracking-tight truncate">{activeCalendar.name} Theme</h2>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">{isOwner ? 'Customizing Labels' : 'View Only Mode'}</p>
+                </div>
+                <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-xl transition-all text-slate-400"><Icons.X /></button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-8 space-y-3 no-scrollbar">
+                {pastelColors.map(c => (
+                  <div key={c.id} className="flex items-center gap-6 py-2 group">
+                    <div className="w-10 h-10 rounded-2xl shrink-0 shadow-[0_4px_12px_rgba(0,0,0,0.1)] transition-transform group-hover:scale-110" style={{ backgroundColor: c.bg }}></div>
+                    <div className="flex-1">
+                      <input 
+                        type="text" 
+                        disabled={!isOwner}
+                        value={localMap[c.id] || ''} 
+                        onChange={e => setLocalMap({ ...localMap, [c.id]: e.target.value })} 
+                        placeholder={c.defaultLabel} 
+                        className={`w-full bg-transparent border-b border-slate-100 py-2 text-[15px] font-black text-slate-900 outline-none transition-colors ${!isOwner ? 'cursor-not-allowed opacity-60' : 'focus:border-indigo-600'}`} 
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {isOwner && (
+                <div className="p-8 bg-white border-t border-slate-100">
+                  <button onClick={handleSave} disabled={loading} className="w-full bg-slate-900 text-white py-4 rounded-2xl text-[11px] font-black uppercase tracking-widest shadow-xl shadow-slate-900/20 active:scale-95 transition-all">
+                    {loading ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      );
+    };
+
+    const UserManagementModal = ({ isOpen, onClose, userList, supabase }) => {
+      const [activeTab, setActiveTab] = useState('members');
+      const [editId, setEditId] = useState(null);
+      const [editForm, setEditForm] = useState({});
+      const [inviteForm, setInviteForm] = useState({ email: '' });
+      const [isAdding, setIsAdding] = useState(false);
+      const [allowedLists, setAllowedLists] = useState([]);
+
+      useEffect(() => {
+        if (isOpen && activeTab === 'invites') fetchAllowed();
+      }, [isOpen, activeTab]);
+
+      const fetchAllowed = async () => {
+        const { data } = await supabase.from('allowed_users').select('*').order('created_at', { ascending: false });
+        if (data) setAllowedLists(data);
+      };
+
+      if (!isOpen) return null;
+      const toggleHead = async (id, current) => { 
+        const { error } = await supabase.from('profiles').update({ is_head: !current }).eq('id', id); 
+        if (error) alert('Permission Error: ' + error.message);
+      };
+      const handleRemove = async (id) => { if (confirm("이 사용자를 제거하시겠습니까? (로그인은 유지되나 프로필이 삭제됩니다)")) await supabase.from('profiles').delete().eq('id', id); };
+      const saveUserEdit = async (id) => { 
+        const { error } = await supabase.from('profiles').update(editForm).eq('id', id); 
+        if (error) alert('Edit Error: ' + error.message);
+        setEditId(null); 
+      };
+
+      const handleInvite = async (e) => {
+        e.preventDefault();
+        if (!inviteForm.email) return;
+        const { error } = await supabase.from('allowed_users').insert([{ email: inviteForm.email.trim() }]);
+        if (error) {
+          if (error.code === '23505') alert('이미 등록된 이메일입니다.');
+          else alert(error.message);
+        } else {
+          alert('가입 허용 리스트에 등록되었습니다.');
+          setInviteForm({ email: '' });
+          setIsAdding(false);
+          fetchAllowed();
+        }
+      };
+
+      const removeAllowed = async (email) => {
+        if (!confirm('승인을 취소하시겠습니까?')) return;
+        const { error } = await supabase.from('allowed_users').delete().eq('email', email);
+        if (!error) fetchAllowed();
+      };
+
+      return (
+        <>
+          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/40 backdrop-blur-md px-4 animate-fade-in">
+            <div className="bg-white rounded-[2.5rem] w-full max-w-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden border border-slate-200/60 animate-scale-up">
+              <div className="px-8 py-8 border-b border-slate-100/60 flex justify-between items-center bg-white">
+                <div>
+                  <h2 className="text-2xl font-black text-slate-900 tracking-tight">Team Orchestration</h2>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">User & Role Management</p>
+                </div>
+                <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-xl transition-all text-slate-400"><Icons.X /></button>
+              </div>
+
+              <div className="flex border-b border-slate-100">
+                <button onClick={() => setActiveTab('members')} className={`flex-1 py-4 text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'members' ? 'text-indigo-600 border-b-2 border-indigo-600' : 'text-slate-400 hover:text-slate-600'}`}>멤버 목록</button>
+                <button onClick={() => setActiveTab('invites')} className={`flex-1 py-4 text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'invites' ? 'text-indigo-600 border-b-2 border-indigo-600' : 'text-slate-400 hover:text-slate-600'}`}>가입 허용 관리</button>
+              </div>
+
+              <div className="p-8 bg-slate-50/50 border-b border-slate-100/60">
+                {activeTab === 'invites' && (
+                  !isAdding ? (
+                    <button onClick={() => setIsAdding(true)} className="w-full bg-slate-900 text-white py-4 rounded-2xl text-[11px] font-black uppercase tracking-widest shadow-xl flex items-center justify-center gap-3 active:scale-95 transition-all">
+                      <Icons.Plus className="w-4 h-4" /> 가입 허용 이메일 등록
+                    </button>
+                  ) : (
+                    <form onSubmit={handleInvite} className="space-y-4 bg-white p-6 rounded-[2rem] border border-slate-200 shadow-xl animate-fade-in text-left">
+                      <div className="flex items-center gap-3 mb-1">
+                        <div className="w-8 h-8 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center"><Icons.Mail /></div>
+                        <h4 className="text-xs font-black text-slate-900 uppercase">신규 가입 승인</h4>
+                      </div>
+                      <div className="flex gap-3">
+                        <input type="email" placeholder="name@company.com" required value={inviteForm.email} onChange={e => setInviteForm({ ...inviteForm, email: e.target.value })} className="flex-1 px-5 py-3 text-[13px] font-bold border rounded-xl bg-slate-50 focus:bg-white focus:border-indigo-600 outline-none transition-all shadow-inner" />
+                        <button type="submit" className="px-8 py-3 bg-indigo-600 text-white rounded-xl text-[11px] font-black uppercase shadow-lg active:scale-95 transition-all">승인 추가</button>
+                        <button type="button" onClick={() => setIsAdding(false)} className="px-4 text-slate-400 font-bold text-xs">취소</button>
+                      </div>
+                    </form>
+                  )
+                )}
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-8 space-y-3 no-scrollbar bg-white">
+                {activeTab === 'members' ? (
+                  userList.map(u => (
+                    <div key={u.id} className="p-6 bg-slate-50/50 rounded-3xl border border-slate-100 group transition-all hover:bg-white hover:border-indigo-600/20 hover:shadow-xl hover:shadow-slate-200/30">
+                      {editId === u.id ? (
+                        <div className="grid grid-cols-2 gap-4">
+                          <input type="text" value={editForm.name} onChange={e => setEditForm({ ...editForm, name: e.target.value })} className="px-4 py-3 text-[13px] font-bold rounded-xl border border-slate-200" placeholder="이름" />
+                          <input type="text" value={editForm.org} onChange={e => setEditForm({ ...editForm, org: e.target.value })} className="px-4 py-3 text-[13px] font-bold rounded-xl border border-slate-200" placeholder="조직" />
+                          <input type="text" value={editForm.title} onChange={e => setEditForm({ ...editForm, title: e.target.value })} className="px-4 py-3 text-[13px] font-bold rounded-xl border border-slate-200" placeholder="직책" />
+                          <div className="flex gap-2">
+                            <button onClick={() => saveUserEdit(u.id)} className="flex-1 bg-slate-900 text-white text-[11px] font-black rounded-xl">저장</button>
+                            <button onClick={() => setEditId(null)} className="flex-1 bg-white border border-slate-200 text-[11px] font-black rounded-xl">취소</button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex justify-between items-center">
+                          <div className="flex items-center gap-6">
+                            <div className="w-14 h-14 rounded-2xl bg-white text-slate-900 flex items-center justify-center font-black text-lg border border-slate-200 shadow-sm group-hover:bg-slate-900 group-hover:text-white transition-all duration-500">{u.name ? u.name[0] : '?'}</div>
+                            <div className="min-w-0">
+                              <div className="font-black text-slate-900 text-[15px] flex items-center gap-3 tracking-tight">
+                                {u.name}
+                                {u.is_head && <span className="text-[9px] bg-slate-900 text-white px-2 py-0.5 rounded-lg tracking-widest uppercase">Lead</span>}
+                              </div>
+                              <div className="text-[11px] font-bold text-slate-400 mt-1 uppercase tracking-widest">{u.email} / {u.org}</div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-6">
+                            <label className="flex items-center gap-3 text-[12px] font-bold text-slate-500 cursor-pointer group/label">
+                              <div className={`w-5 h-5 rounded-lg border-2 flex items-center justify-center transition-all ${u.is_head ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-slate-200 group-hover/label:border-slate-400'}`}>
+                                <input type="checkbox" className="hidden" disabled={u.is_admin} checked={u.is_head || false} onChange={() => toggleHead(u.id, u.is_head)} />
+                                {u.is_head && <Icons.Check className="w-3 h-3" />}
+                              </div>
+                              부문장
+                            </label>
+                            {!u.is_admin && (
+                              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button onClick={() => { setEditId(u.id); setEditForm({ name: u.name, org: u.org, title: u.title }); }} className="p-2.5 text-slate-300 hover:text-slate-900 hover:bg-white rounded-xl transition-all shadow-sm"><Icons.Edit /></button>
+                                <button onClick={() => handleRemove(u.id)} className="p-2.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"><Icons.Trash /></button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  allowedLists.length === 0 ? (
+                    <div className="text-center py-20">
+                      <div className="bg-slate-50 w-16 h-16 rounded-3xl flex items-center justify-center mx-auto mb-4 text-slate-200"><Icons.Mail className="w-8 h-8" /></div>
+                      <p className="text-sm font-black text-slate-300">승인 대기 중인 계정이 없습니다.</p>
+                    </div>
+                  ) : (
+                    allowedLists.map(item => (
+                      <div key={item.email} className="p-5 bg-white rounded-3xl border border-slate-100 flex items-center justify-between shadow-sm animate-fade-in">
+                        <div className="flex items-center gap-4">
+                          <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center"><Icons.Mail className="w-4 h-4" /></div>
+                          <div>
+                            <div className="text-[13px] font-black text-slate-900">{item.email}</div>
+                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">승인됨: {format(new Date(item.created_at), 'yyyy/MM/dd')}</div>
+                          </div>
+                        </div>
+                        <button onClick={() => removeAllowed(item.email)} className="p-3 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"><Icons.Trash className="w-4 h-4" /></button>
+                      </div>
+                    ))
+                  )
+                )}
+              </div>
+            </div>
+          </div>
+        </>
+      );
+    };
+
+    const AccountSettingsModal = ({ isOpen, onClose, currentUser, supabase }) => {
+      const [newPassword, setNewPassword] = useState('');
+      const [confirmPassword, setConfirmPassword] = useState('');
+      const [loading, setLoading] = useState(false);
+
+      if (!isOpen) return null;
+
+      const handleUpdatePassword = async (e) => {
+        e.preventDefault();
+        if (newPassword !== confirmPassword) {
+          alert("비밀번호가 일치하지 않습니다.");
+          return;
+        }
+        if (newPassword.length < 6) {
+          alert("비밀번호는 6자리 이상이어야 합니다.");
+          return;
+        }
+        setLoading(true);
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        setLoading(false);
+        if (error) alert("오류가 발생했습니다: " + error.message);
+        else {
+          alert("비밀번호가 성공적으로 변경되었습니다.");
+          onClose();
+          setNewPassword('');
+          setConfirmPassword('');
+        }
+      };
+
+      const handleSignOut = async () => {
+        if (confirm("로그아웃 하시겠습니까?")) {
+          await supabase.auth.signOut();
+          window.location.reload();
+        }
+      };
+
+      return (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-brand-900 bg-opacity-40 backdrop-blur-sm px-4">
+          <div className="bg-white rounded-[2.5rem] w-full max-w-md shadow-2xl flex flex-col overflow-hidden animate-fade-in border border-brand-200">
+            <div className="flex justify-between items-center px-8 py-6 border-b border-brand-50 bg-brand-50/30">
+              <h2 className="text-base font-black text-brand-800 uppercase tracking-tighter">계정 설정</h2>
+              <button onClick={onClose} className="text-brand-400 hover:text-brand-800 transition-colors"><Icons.X /></button>
+            </div>
+            <div className="p-8 space-y-8">
+              <div className="flex items-center gap-6 p-6 bg-slate-50/50 rounded-3xl border border-slate-100">
+                <div className="w-16 h-16 rounded-2xl bg-slate-900 flex items-center justify-center text-white text-2xl font-black shadow-lg">
+                  {currentUser?.name ? currentUser.name[0] : 'U'}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[17px] font-black text-slate-900 tracking-tight truncate">{currentUser?.name}</div>
+                  <div className="text-[11px] font-bold text-slate-400 mt-1 uppercase tracking-widest truncate">{currentUser?.email}</div>
+                </div>
+              </div>
+
+              <form onSubmit={handleUpdatePassword} className="space-y-4">
+                <div className="text-[10px] font-black text-brand-300 uppercase tracking-[0.2em] ml-2 mb-2">Security · Password</div>
+                <input
+                  type="password"
+                  placeholder="새 비밀번호 (6자 이상)"
+                  required
+                  value={newPassword}
+                  onChange={e => setNewPassword(e.target.value)}
+                  className="w-full px-5 py-4 text-[13px] font-bold border border-slate-100 bg-slate-50/50 rounded-2xl focus:bg-white focus:border-brand-600 outline-none transition-all shadow-inner"
+                />
+                <input
+                  type="password"
+                  placeholder="새 비밀번호 확인"
+                  required
+                  value={confirmPassword}
+                  onChange={e => setConfirmPassword(e.target.value)}
+                  className="w-full px-5 py-4 text-[13px] font-bold border border-slate-100 bg-slate-50/50 rounded-2xl focus:bg-white focus:border-brand-600 outline-none transition-all shadow-inner"
+                />
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-4 bg-brand-800 text-white rounded-2xl text-[12px] font-black uppercase shadow-xl hover:brightness-95 active:scale-95 transition-all"
+                >
+                  {loading ? '변경 중...' : '비밀번호 변경하기'}
+                </button>
+              </form>
+
+              <div className="pt-6 border-t border-slate-50">
+                <button
+                  onClick={handleSignOut}
+                  className="w-full flex items-center justify-center gap-3 py-4 bg-white border border-red-100 text-red-500 rounded-2xl text-[12px] font-black uppercase hover:bg-red-50 active:scale-95 transition-all shadow-sm"
+                >
+                  <Icons.Plus className="rotate-45 w-4 h-4" />
+                  로그아웃
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const ReportQueueView = ({ currentDate, setCurrentDate, setIsDatePickerOpen, currentUser, userList, reports, setReports, syncReportToCalendar, events, calendars, supabase }) => {
+      const isHead = !!currentUser?.is_head || !!currentUser?.is_admin;
+      const todayStr = format(currentDate, 'yyyy-MM-dd');
+      const todayReports = useMemo(() => {
+        if (!Array.isArray(reports)) return [];
+        return reports.filter(r => r.date === todayStr).sort((a, b) => a.order_index - b.order_index);
+      }, [reports, todayStr]);
+      const [topic, setTopic] = useState('');
+      const [org, setOrg] = useState(currentUser?.org || '');
+      const [start, setStart] = useState('');
+      const [end, setEnd] = useState('');
+      
+      // Edit States
+      const [editingId, setEditingId] = useState(null);
+      const [editTopic, setEditTopic] = useState('');
+      const [editStart, setEditStart] = useState('');
+      const [editEnd, setEditEnd] = useState('');
+
+      const headUser = userList.find(u => u.is_head);
+      const headEvents = useMemo(() => {
+        if (!headUser) return [];
+        return events.filter(e => {
+          const isToday = e.start_date === todayStr;
+          const isInHeadCalendar = calendars.find(c => c.id === e.calendar_id)?.owner_id === headUser.id;
+          const isParticipating = (e.participants || []).includes(headUser.id);
+          return isToday && (isInHeadCalendar || isParticipating);
+        }).sort((a, b) => (a.start_time || '').localeCompare(b.start_time || ''));
+      }, [events, todayStr, headUser, calendars]);
+
+      const syncReportToDivision = async (report, action) => {
+        try {
+          // 1. Find the target calendar: "경영지원부문"
+          const adminUser = userList.find(u => u.is_admin || (u.name && (u.name.includes('관리자') || u.name.includes('Admin'))));
+          let targetCal = calendars.find(c => c.name === '경영지원부문');
+          
+          if (!targetCal) {
+            targetCal = calendars.find(c => (c.name && c.name.includes('공식')) || c.is_official) || calendars[0];
+            console.warn('Management Support Calendar not found in visible calendars, falling back to:', targetCal?.name);
+          }
+          
+          if (!targetCal) return;
+
+          const memoTag = `REPORT_ID:${report.id}`;
+          const [startT, endT] = (report.expected_time || "").split(" ~ ");
+          const payload = {
+            title: `[보고] ${report.org || '조직미정'}, ${report.topic}`,
+            start_date: report.date,
+            start_time: startT || null,
+            end_time: endT || null,
+            end_date: report.date,
+            calendar_id: targetCal.id,
+            owner_id: report.user_id,
+            color_id: pastelColors[7].id,
+            memo: memoTag,
+            location: '',
+            participants: [],
+            priority: 'medium',
+            is_public: true
+          };
+
+          let result;
+          if (action === 'INSERT') {
+            result = await supabase.from('events').insert([{ ...payload, id: crypto.randomUUID() }]);
+          } else if (action === 'UPDATE') {
+            const { data: existing } = await supabase.from('events').select('id').eq('memo', memoTag);
+            if (existing && existing.length > 0) {
+              result = await supabase.from('events').update(payload).eq('id', existing[0].id);
+            } else {
+              result = await supabase.from('events').insert([{ ...payload, id: crypto.randomUUID() }]);
+            }
+          } else if (action === 'DELETE') {
+            result = await supabase.from('events').delete().eq('memo', memoTag);
+          }
+
+          if (result && result.error) {
+            console.error('Division Sync DB Error:', result.error);
+            // Only alert on insert failure to not annoy on updates/deletes if they failed silently before
+            if (action === 'INSERT') alert('캘린더 자동 등록 실패: ' + result.error.message);
+          }
+        } catch (err) {
+          console.error('Division Sync System Error:', err);
+        }
+      };
+
+      const handleReserve = async (e) => {
+        e.preventDefault(); if (!topic.trim()) return;
+        const maxOrder = todayReports.length > 0 ? Math.max(...todayReports.map(r => r.order_index)) : 0;
+        const newReport = { date: todayStr, user_id: currentUser.id, org: org || currentUser?.org, expected_time: `${start} ~ ${end}`, topic, status: 'pending', order_index: maxOrder + 1 };
+        
+        try {
+          const { data, error } = await supabase.from('reports').insert([newReport]).select();
+          if (error) { alert('Reserve Error: ' + error.message); return; }
+          
+          if (data && data[0]) {
+            setReports(prev => [...prev, data[0]]);
+            await syncReportToDivision(data[0], 'INSERT');
+          }
+          setTopic(''); setOrg(currentUser?.org || ''); setStart(''); setEnd('');
+        } catch (err) {
+          alert('예약 실패: ' + err.message);
+        }
+      };
+
+      const handleEditInit = (report) => {
+        setEditingId(report.id);
+        setEditTopic(report.topic);
+        const times = (report.expected_time || '').split(' ~ ');
+        setEditStart(times[0] || '');
+        setEditEnd(times[1] || '');
+      };
+
+      const handleUpdateReport = async (id) => {
+        try {
+          if (!editTopic || !editTopic.trim()) return;
+          
+          const report = reports.find(r => r.id === id);
+          if (!report) {
+            console.error('Report not found for id:', id);
+            return;
+          }
+
+          const payload = {
+            topic: editTopic,
+            expected_time: `${editStart} ~ ${editEnd}`
+          };
+
+          // Safely determine if this is a lead adjustment to another user's report
+          let leadAdjusted = false;
+          if (isHead && currentUser?.id && report.user_id) {
+            const headId = String(currentUser.id).toLowerCase();
+            const ownerId = String(report.user_id).toLowerCase();
+            if (headId !== ownerId) {
+              payload.time_updated_at = new Date().toISOString();
+              leadAdjusted = true;
+            }
+          }
+
+          const { data, error } = await supabase.from('reports').update(payload).eq('id', id).select();
+          
+          if (error) { 
+            console.error('Database Update Error:', error);
+            alert('저장 중 오류가 발생했습니다: ' + error.message);
+            return; 
+          }
+
+          if (data && data[0]) {
+            setReports(prev => prev.map(r => r.id === id ? data[0] : r));
+            if (typeof syncReportToCalendar === 'function') {
+              syncReportToCalendar(data[0], 'UPDATE');
+            }
+          }
+          setEditingId(null);
+        } catch (err) {
+          console.error('Critical Runtime Error in handleUpdateReport:', err);
+          alert('수정 처리 중 에러가 발생했습니다: ' + err.message);
+        }
+      };
+
+      const handleReorder = async (draggedId, targetId) => {
+        if (!isHead) return;
+        
+        const newOrder = [...todayReports];
+        const dragIdx = newOrder.findIndex(r => r.id === draggedId);
+        const targetIdx = newOrder.findIndex(r => r.id === targetId);
+        
+        if (dragIdx === -1 || targetIdx === -1 || dragIdx === targetIdx) return;
+        
+        const [movedItem] = newOrder.splice(dragIdx, 1);
+        newOrder.splice(targetIdx, 0, movedItem);
+        
+        // Optimistic update
+        const updatedAllReports = reports.map(r => {
+          if (r.date !== todayStr) return r;
+          const found = newOrder.find(nr => nr.id === r.id);
+          if (found) {
+            return { ...r, order_index: newOrder.findIndex(nr => nr.id === r.id) + 1 };
+          }
+          return r;
+        });
+        setReports(updatedAllReports);
+        
+        // Persist to DB
+        try {
+          await Promise.all(newOrder.map((item, index) => 
+            supabase.from('reports').update({ order_index: index + 1 }).eq('id', item.id)
+          ));
+        } catch (err) {
+          console.error("Reorder failed:", err);
+        }
+      };
+
+      const [draggedId, setDraggedId] = useState(null);
+
+      const updateStatus = async (id, s) => { 
+        const { data, error } = await supabase.from('reports').update({ status: s }).eq('id', id).select(); 
+        if (error) { alert('Status Error: ' + error.message); return; }
+        if (data && data[0]) {
+          setReports(prev => prev.map(r => r.id === id ? data[0] : r));
+          if (s === 'completed') syncReportToCalendar(data[0]);
+        }
+      };
+
+      const removeReport = async (id) => { 
+        if (confirm("취소하시겠습니까?")) {
+          const reportToDelete = reports.find(r => r.id === id);
+          const { error } = await supabase.from('reports').delete().eq('id', id);
+          if (error) { alert('Delete Error: ' + error.message); return; }
+          setReports(prev => prev.filter(r => r.id !== id));
+          if (reportToDelete) {
+            if (typeof syncReportToCalendar === 'function') {
+              syncReportToCalendar(reportToDelete, 'DELETE');
+            }
+          }
+        }
+      };
+
+      const sendCallWebex = async (report) => {
+        const reqUser = userList.find(u => u.id === report.user_id);
+        const markdown = `## 🚨 즉시 보고 호출\n---\n**부문장님이 호출하셨습니다.**\n- **대상**: ${reqUser?.name || '신청자'}\n- **안건**: ${report.topic}\n- **시간**: ${report.expected_time}`;
+      };
+
+      const handleCall = async (report) => {
+        const nextCalledStatus = !report.is_called;
+        const { error } = await supabase.from('reports').update({ is_called: nextCalledStatus }).eq('id', report.id);
+        if (error) { alert('Call Error: ' + error.message); return; }
+      };
+
+      const ackCall = async (id) => {
+        await supabase.from('reports').update({ is_called: false }).eq('id', id);
+      };
+
+      return (
+        <div className="h-full flex flex-col bg-slate-50 overflow-hidden animate-fade-in">
+          {/* Synchronized Premium Header */}
+          <div className="px-8 py-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="flex items-center gap-6">
+              <div className="w-16 h-16 rounded-[1.5rem] bg-slate-900 flex flex-col items-center justify-center text-white shadow-xl shadow-slate-900/20 group relative overflow-hidden shrink-0">
+                <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/20 to-transparent"></div>
+                <span className="text-[14px] font-black text-white tracking-[0.1em] uppercase leading-none relative z-10">{format(currentDate, "EEE")}</span>
+              </div>
+              <div>
+                <h3 className="text-3xl font-black text-slate-900 tracking-tight">{format(currentDate, "M/d")}</h3>
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mt-2 flex items-center gap-2">
+                  <span className="w-2 h-2 bg-indigo-600 rounded-full animate-pulse shadow-lg shadow-indigo-600/40"></span>
+                  {todayReports.length} Active Reservations
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center bg-white/50 backdrop-blur-xl p-1.5 rounded-[1.5rem] border border-slate-200/50 shadow-sm">
+              <button onClick={() => setCurrentDate(addDays(currentDate, -1))} className="p-3 hover:bg-white hover:shadow-md rounded-xl transition-all"><Icons.ChevronLeft className="w-4 h-4 text-slate-600" /></button>
+              <button 
+                onClick={() => setIsDatePickerOpen(true)} 
+                className="px-8 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-2"
+              >
+                <Icons.Calendar className="w-3 h-3" />
+                <span>Date</span>
+              </button>
+              <button onClick={() => setCurrentDate(addDays(currentDate, 1))} className="p-3 hover:bg-white hover:shadow-md rounded-xl transition-all"><Icons.ChevronRight className="w-4 h-4 text-slate-600" /></button>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto no-scrollbar px-8 pb-32">
+            <div className="max-w-[2400px] mx-auto flex flex-col gap-10">
+              
+              {/* Contextual Registration & Schedule Section */}
+              <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                {/* Registration Form Card */}
+                <div className="xl:col-span-2 bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-50/50 rounded-full -translate-y-12 translate-x-12 blur-3xl"></div>
+                  <div className="flex items-center gap-4 mb-8">
+                    <div className="bg-slate-900 text-white p-3 rounded-2xl shadow-xl shadow-slate-900/20"><Icons.Clock className="w-5 h-5" /></div>
+                    <h3 className="text-xl font-black text-slate-900 tracking-tight">보고 예약 등록</h3>
+                  </div>
+                  <form onSubmit={handleReserve} className="space-y-6">
+                    <div className="flex flex-col md:flex-row gap-6">
+                      <div className="md:w-1/3 space-y-1.5">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">신청 조직</label>
+                        <input type="text" value={org} onChange={e => setOrg(e.target.value)} placeholder="예: 인사팀, 기획팀" className="w-full bg-slate-50 border-none px-5 py-4 rounded-2xl text-[13px] font-bold outline-none focus:ring-2 focus:ring-indigo-600/20 transition-all placeholder:text-slate-300" />
+                      </div>
+                      <div className="flex-1 space-y-1.5">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">보고 안건</label>
+                        <input type="text" value={topic} onChange={e => setTopic(e.target.value)} placeholder="주제를 입력하세요" className="w-full bg-slate-50 border-none px-5 py-4 rounded-2xl text-[13px] font-bold outline-none focus:ring-2 focus:ring-indigo-600/20 transition-all placeholder:text-slate-300" />
+                      </div>
+                    </div>
+                    <div className="flex flex-col md:flex-row gap-6">
+                      <div className="md:w-1/3 space-y-1.5">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">희망 시간</label>
+                        <div className="flex items-center gap-2 bg-slate-50 px-4 rounded-2xl overflow-hidden focus-within:ring-2 focus-within:ring-indigo-600/20 transition-all">
+                          <input type="text" placeholder="00:00" value={start} onChange={e => setStart(formatTimeInput(e.target.value))} className="w-full bg-transparent border-none py-4 text-center text-[13px] font-bold outline-none" />
+                          <span className="text-slate-300 font-bold px-1">~</span>
+                          <input type="text" placeholder="00:00" value={end} onChange={e => setEnd(formatTimeInput(e.target.value))} className="w-full bg-transparent border-none py-4 text-center text-[13px] font-bold outline-none" />
+                        </div>
+                      </div>
+                      <div className="flex-1 flex items-end">
+                        <button type="submit" className="w-full bg-slate-900 text-white py-4 rounded-2xl font-black text-[12px] uppercase tracking-widest shadow-2xl shadow-slate-900/40 hover:bg-slate-800 hover:scale-[1.02] active:scale-95 transition-all">예약 신청하기</button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+
+                {/* Lead Schedule Insight Card */}
+                <div className="bg-slate-900 p-8 rounded-[2.5rem] shadow-2xl relative overflow-hidden group">
+                  <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/20 to-transparent"></div>
+                  <div className="flex items-center gap-4 mb-6 relative z-10">
+                    <div className="bg-white/10 p-3 rounded-2xl text-white backdrop-blur-md"><Icons.User className="w-5 h-5" /></div>
+                    <div>
+                      <h4 className="text-white text-base font-black tracking-tight">부문장님 스케쥴</h4>
+                      <p className="text-slate-500 text-[9px] font-black uppercase tracking-widest mt-1">실시간 일정 동기화</p>
+                    </div>
+                  </div>
+                  <div className="space-y-3 relative z-10 max-h-[220px] overflow-y-auto no-scrollbar">
+                    {headEvents.length === 0 ? (
+                      <div className="py-8 text-center border-2 border-dashed border-white/10 rounded-3xl"><p className="text-white/20 text-[10px] font-bold">등록된 공식 일정이 없습니다.</p></div>
+                    ) : headEvents.map((e, idx) => (
+                      <div key={idx} className="bg-white/5 backdrop-blur-xl px-5 py-4 rounded-2xl border border-white/5 text-white flex items-center justify-between group/item">
+                        <div className="flex items-center gap-4">
+                          <span className="bg-indigo-600 text-[9px] font-black px-2 py-1 rounded-lg shadow-lg shadow-indigo-600/40">
+                            {e.start_time ? (e.end_time ? `${e.start_time}~${e.end_time}` : e.start_time) : 'ALL'}
+                          </span>
+                          <span className="text-[13px] font-bold truncate max-w-[120px]">{e.title}</span>
+                        </div>
+                        <Icons.ChevronRight className="w-3.5 h-3.5 text-white/20 group-hover/item:translate-x-1 transition-all" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Reports List Section */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between px-2">
+                  <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em]">현재 보고 대기열</h4>
+                  <div className="w-10 h-1 bg-slate-200 rounded-full"></div>
+                </div>
+                {todayReports.length === 0 ? (
+                  <div className="py-20 text-center bg-white/40 backdrop-blur-sm rounded-[3rem] border border-slate-100 shadow-inner">
+                    <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-50 text-slate-200 shadow-lg"><Icons.Check className="w-6 h-6" /></div>
+                    <p className="text-[13px] font-bold text-slate-400">대기 중인 보고 안건이 없습니다.</p>
+                  </div>
+                ) : todayReports.map((req, idx) => {
+                  const reqUser = userList.find(u => u.id === req.user_id);
+                  const isMe = req.user_id === currentUser.id;
+                  const statusColors = {
+                    pending: 'bg-amber-100 text-amber-700',
+                    in_progress: 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20',
+                    completed: 'bg-emerald-100 text-emerald-700'
+                  };
+
+                  return (
+                    <div 
+                      key={req.id} 
+                      draggable={isHead && editingId === null}
+                      onDragStart={() => setDraggedId(req.id)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        handleReorder(draggedId, req.id);
+                        setDraggedId(null);
+                      }}
+                      className={`bg-white p-6 rounded-[2.25rem] border border-slate-100 shadow-sm hover:shadow-xl transition-all group flex items-center justify-between gap-8 relative overflow-hidden ${draggedId === req.id ? 'opacity-40 scale-95 border-indigo-200' : ''}`}
+                    >
+                      {req.status === 'in_progress' && <div className="absolute inset-0 bg-indigo-600/5 animate-pulse"></div>}
+                      <div className="flex-1 min-w-0 relative z-10 flex items-center gap-6">
+                        {isHead && (
+                          <div className="cursor-grab active:cursor-grabbing text-slate-300 hover:text-indigo-600 transition-colors">
+                            <Icons.Grip className="w-4 h-4" />
+                          </div>
+                        )}
+                        <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-400 font-black text-base border border-slate-100 shadow-inner shrink-0">
+                          {idx + 1}
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-2 flex-wrap">
+                            <span className="text-[10px] font-black text-slate-900 bg-slate-100 px-3 py-1.5 rounded-xl uppercase tracking-widest">{req.org || '조직 미지정'}</span>
+                            <span className={`text-[9px] font-black px-3 py-1.5 rounded-xl uppercase tracking-[0.1em] ${statusColors[req.status] || 'bg-slate-100'}`}>
+                              {req.status === 'pending' ? '대기 중' : req.status === 'in_progress' ? '보고 중' : '완료'}
+                            </span>
+                          </div>
+                          
+                          {editingId === req.id ? (
+                            <div className="space-y-3 animate-fade-in">
+                                <h4 className="text-xl font-black text-slate-900 tracking-tight uppercase truncate opacity-50">{req.topic}</h4>
+                                <div className="flex items-center gap-2">
+                                  <input type="text" placeholder="00:00" autoFocus value={editStart} onChange={e => setEditStart(formatTimeInput(e.target.value))} className="w-24 bg-slate-50 border border-slate-200 px-3 py-2 rounded-lg text-xs font-bold text-center outline-none focus:ring-2 focus:ring-indigo-600/20" />
+                                  <span className="text-slate-300">~</span>
+                                  <input type="text" placeholder="00:00" value={editEnd} onChange={e => setEditEnd(formatTimeInput(e.target.value))} className="w-24 bg-slate-50 border border-slate-200 px-3 py-2 rounded-lg text-xs font-bold text-center outline-none focus:ring-2 focus:ring-indigo-600/20" />
+                                </div>
+                            </div>
+                          ) : (
+                            <>
+                              <h4 className="text-xl font-black text-slate-900 tracking-tight group-hover:text-indigo-600 transition-colors uppercase truncate">{req.topic}</h4>
+                              <div className="flex items-center gap-6 mt-3 text-[11px] font-bold text-slate-400">
+                                 <div 
+                                   onClick={() => handleEditInit(req)}
+                                   className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-100 text-indigo-600 shadow-sm shrink-0 cursor-pointer hover:bg-indigo-50 hover:border-indigo-100 transition-all active:scale-95 group/time"
+                                 >
+                                   <Icons.Clock className="w-3.5 h-3.5 group-hover/time:rotate-12 transition-transform" />
+                                   <span className="font-black tracking-tight">{req.expected_time || '시간 미지정'}</span>
+                                 </div>
+                                 <div className="flex items-center gap-2 ml-1">
+                                   <Icons.User className="w-3.5 h-3.5" /> 
+                                   <span className="text-slate-600">{reqUser?.name || '알 수 없음'}</span>
+                                 </div>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 relative z-10">
+                        {editingId === req.id ? (
+                          <div className="flex gap-2">
+                            <button onClick={() => handleUpdateReport(req.id)} className="p-3 bg-indigo-600 text-white rounded-2xl shadow-lg shadow-indigo-600/20 hover:scale-105 active:scale-95 transition-all"><Icons.Check className="w-4 h-4" /></button>
+                            <button onClick={() => setEditingId(null)} className="p-3 bg-slate-100 text-slate-400 rounded-2xl hover:bg-slate-200 transition-all"><Icons.X className="w-4 h-4" /></button>
+                          </div>
+                        ) : (
+                          <>
+                            {(isHead || isMe) && (
+                              <div className="flex gap-2 bg-slate-50 p-1.5 rounded-2xl border border-slate-100">
+                                {isHead && (
+                                  <button onClick={() => handleCall(req)} className={`p-2.5 rounded-xl transition-all ${req.is_called ? 'bg-red-500 text-white shadow-lg animate-pulse' : 'hover:bg-white hover:text-red-500 hover:shadow-md text-slate-400'}`} title="호출하기"><Icons.Bell className="w-4 h-4" /></button>
+                                )}
+                                {isHead && req.status !== 'in_progress' && (
+                                  <button onClick={() => updateStatus(req.id, 'in_progress')} className="p-2.5 hover:bg-white hover:text-indigo-600 hover:shadow-md rounded-xl text-slate-400 transition-all" title="진행 중으로 변경"><Icons.Clock className="w-4 h-4" /></button>
+                                )}
+                                {req.status !== 'completed' && (
+                                  <button onClick={() => updateStatus(req.id, 'completed')} className="p-2.5 hover:bg-white hover:text-emerald-600 hover:shadow-md rounded-xl text-slate-400 transition-all" title="완료 처리"><Icons.Check className="w-4 h-4" /></button>
+                                )}
+                                {req.status !== 'pending' && (
+                                  <button onClick={() => updateStatus(req.id, 'pending')} className="p-2.5 hover:bg-white hover:text-amber-600 hover:shadow-md rounded-xl text-slate-400 transition-all" title="대기 상태로 되돌리기"><Icons.List className="w-4 h-4" /></button>
+                                )}
+                              </div>
+                            )}
+                            {(isHead || isMe) && (
+                              <button onClick={() => removeReport(req.id)} className="p-3 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-2xl transition-all" title="삭제"><Icons.Trash className="w-4 h-4" /></button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const DatePickerModal = ({ isOpen, onClose, currentDate, setCurrentDate }) => {
+      const [viewMonth, setViewMonth] = React.useState(currentDate || new Date());
+      if (!isOpen) return null;
+
+      const days = [];
+      const monthStart = startOfMonth(viewMonth);
+      const monthEnd = endOfMonth(viewMonth);
+      const startDate = startOfWeek(monthStart);
+      const endDate = endOfWeek(monthEnd);
+
+      let day = startDate;
+      while (day <= endDate) {
+        const d = day;
+        const isCurrentMonth = isSameMonth(d, monthStart);
+        const isToday = isSameDay(d, new Date());
+        const isSelected = isSameDay(d, currentDate);
+
+        days.push(
+          <div
+            key={d.getTime()}
+            onClick={() => { setCurrentDate(d); onClose(); }}
+            className={`aspect-square p-1 cursor-pointer group transition-all`}
+          >
+            <div className={`w-full h-full rounded-xl flex items-center justify-center text-[11px] font-bold transition-all ${
+              isSelected ? 'bg-slate-900 text-white shadow-lg scale-110' :
+              isToday ? 'bg-accent-50 text-accent-600' :
+              isCurrentMonth ? 'text-slate-900 hover:bg-slate-100' : 'text-slate-300'
+            }`}>
+              {d.getDate()}
+            </div>
+          </div>
+        );
+        day = addDays(day, 1);
+      }
+
+      return (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-md animate-fade-in" onClick={onClose}></div>
+          <div className="bg-white w-full max-w-[320px] rounded-[2.5rem] shadow-2xl relative z-10 overflow-hidden animate-scale-in border border-white">
+            <div className="p-6 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+              <h4 className="text-[13px] font-black text-slate-900 uppercase tracking-widest">{format(viewMonth, 'yyyy년 M월')}</h4>
+              <div className="flex items-center gap-1">
+                <button onClick={() => setViewMonth(addMonths(viewMonth, -1))} className="p-2 hover:bg-white rounded-lg transition-all"><Icons.ChevronLeft className="w-3.5 h-3.5" /></button>
+                <button onClick={() => setViewMonth(new Date())} className="p-2 hover:bg-white rounded-lg transition-all text-accent-600"><Icons.Circle className="w-2 h-2 fill-current" /></button>
+                <button onClick={() => setViewMonth(addMonths(viewMonth, 1))} className="p-2 hover:bg-white rounded-lg transition-all"><Icons.ChevronRight className="w-3.5 h-3.5" /></button>
+              </div>
+            </div>
+            <div className="p-4 bg-white">
+              <div className="grid grid-cols-7 mb-2">
+                {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+                  <div key={i} className={`text-center text-[9px] font-black uppercase tracking-widest ${i === 0 ? 'text-red-400' : i === 6 ? 'text-blue-400' : 'text-slate-300'}`}>{d}</div>
+                ))}
+              </div>
+              <div className="grid grid-cols-7">{days}</div>
+            </div>
+            <div className="p-4 bg-slate-50 flex items-center justify-center">
+               <button onClick={onClose} className="text-[10px] font-black text-slate-400 hover:text-slate-900 uppercase tracking-widest transition-colors">Close</button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const CalendarView = ({ currentDate, events, allEvents, onDateClick, onEventClick, calendars, userList }) => {
+      const monthStart = startOfMonth(currentDate);
+      const monthEnd = endOfMonth(monthStart);
+      const startDate = startOfWeek(monthStart);
+      const endDate = endOfWeek(monthEnd);
+      const days = []; let day = startDate;
+      const todayRef = useRef(null);
+
+      useEffect(() => { if (todayRef.current && window.innerWidth < 768) { setTimeout(() => { todayRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300); } }, [currentDate]);
+
+      while (day <= endDate) {
+        for (let i = 0; i < 7; i++) {
+          const cloneDay = day;
+          const fmtDay = format(cloneDay, 'yyyy-MM-dd');
+          const isCurrentMonth = isSameMonth(cloneDay, monthStart);
+          const isToday = isSameDay(cloneDay, new Date());
+          const dayEvents = events.filter(e => e.start_date === fmtDay).sort((a, b) => {
+            const timeA = a.start_time || '';
+            const timeB = b.start_time || '';
+            if (timeA !== timeB) return timeA.localeCompare(timeB);
+            return (a.base_id || a.id).localeCompare(b.base_id || b.id);
+          });
+
+          const leadUserIds = (userList || []).filter(u => u.is_head || u.is_admin).map(u => u.id);
+          const privateCal = calendars.find(c => leadUserIds.includes(c.owner_id) && c.visibility === 'private');
+          const lateEvents = privateCal ? (allEvents || []).filter(e => e.calendar_id === privateCal.id && e.start_date === fmtDay && (e.start_time || '') >= '18:00') : [];
+          const hasLateEvent = lateEvents.length > 0;
+
+          days.push(
+            <div key={cloneDay.toString()} onClick={() => onDateClick(cloneDay)} ref={isToday ? todayRef : null} className={`min-h-[140px] md:min-h-[160px] bg-white border-r border-b border-slate-100/60 py-3 cursor-pointer transition-all hover:bg-slate-50 flex flex-col relative group ${!isCurrentMonth ? 'opacity-30 bg-slate-50/50' : ''}`}>
+              <div className="flex justify-between items-center mb-2 px-3">
+                <div className="relative">
+                  <span className={`text-[12px] font-black w-8 h-8 flex items-center justify-center rounded-xl transition-all ${isToday ? 'bg-accent-600 text-white shadow-lg shadow-accent-600/30 -translate-y-1' : (i === 0 && isCurrentMonth) ? 'text-red-400' : (i === 6 && isCurrentMonth) ? 'text-blue-400' : 'text-slate-400 group-hover:text-slate-900 group-hover:scale-110'}`}>{format(cloneDay, 'd')}</span>
+                  {hasLateEvent && (
+                    <span className="absolute -top-1 -right-2 text-red-500 font-black text-lg leading-none animate-pulse">*</span>
+                  )}
+                </div>
+                {isCurrentMonth && dayEvents.length > 0 && <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity translate-x-1">{dayEvents.length} Events</span>}
+              </div>
+              <div className="space-y-1.5 overflow-y-auto no-scrollbar px-1.5 flex-1 p-0.5">
+                {dayEvents.slice(0, 4).map(evt => {
+                  const theme = pastelColors.find(c => c.id === evt.color_id) || pastelColors[0];
+                  const prevDay = format(addDays(cloneDay, -1), 'yyyy-MM-dd');
+                  const nextDay = format(addDays(cloneDay, 1), 'yyyy-MM-dd');
+                  const isContLeft = evt.base_id && events.some(e => e.base_id === evt.base_id && e.start_date === prevDay);
+                  const isContRight = evt.base_id && events.some(e => e.base_id === evt.base_id && e.start_date === nextDay);
+
+                  return (
+                    <div
+                      key={evt.id}
+                      onClick={(e) => { e.stopPropagation(); onEventClick(evt); }}
+                      className={`h-[24px] truncate text-[9.5px] font-bold shadow-sm border border-black/5 transition-all hover:brightness-95 active:scale-92 flex items-center gap-1.5 group/evt
+                    ${isContLeft ? 'rounded-l-none -ml-2 pl-4' : 'rounded-l-xl ml-0 px-2.5'} 
+                    ${isContRight ? 'rounded-r-none -mr-2 pr-4' : 'rounded-r-xl mr-0 px-2.5'}
+                  `}
+                      style={{ backgroundColor: theme.bg, color: theme.text, zIndex: isContLeft || isContRight ? 10 : 1 }}
+                    >
+                      {/* Show title only on start day or Sundays (new week) */}
+                      {(() => {
+                        const isSunday = cloneDay.getDay() === 0;
+                        const showTitle = !isContLeft || isSunday;
+                        if (!showTitle) return null;
+
+                        return (
+                          <div className="flex items-center gap-1.5 truncate">
+                            {!isContLeft && evt.start_time && (
+                              <span className="text-[8px] opacity-60 font-black shrink-0 tracking-tight">{evt.start_time}</span>
+                            )}
+                            <span className="truncate">{evt.title}</span>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  );
+                })}
+                {dayEvents.length > 4 && <div className="text-[9px] font-black text-slate-300 text-center py-1 bg-slate-50 rounded-lg border border-dashed border-slate-200">+ {dayEvents.length - 4} more</div>}
+              </div>
+            </div>
+          );
+          day = addDays(day, 1);
+        }
+      }
+
+      return (
+        <div className="h-full flex flex-col overflow-hidden animate-fade-in bg-white p-1">
+          <div className="grid grid-cols-7 border-b border-slate-100/60">
+            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => (
+              <div key={i} className={`py-5 text-center text-[11px] font-black uppercase tracking-[0.25em] ${i === 0 ? 'text-red-400/80' : i === 6 ? 'text-blue-400/80' : 'text-slate-300'}`}>{d}</div>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 flex-grow auto-rows-fr overflow-y-auto no-scrollbar">{days}</div>
+        </div>
+      );
+    };
+
+    const DayFeedView = ({ events, currentDate, setCurrentDate, onEventClick, onAddClick, calendars, userList, setIsDatePickerOpen }) => {
+      const todayStr = format(currentDate, 'yyyy-MM-dd');
+      const dailyEvents = events.filter(e => e.start_date === todayStr).sort((a, b) => (a.start_time || '').localeCompare(b.start_time || ''));
+
+      return (
+        <div className="h-full flex flex-col bg-slate-50 overflow-hidden animate-fade-in">
+          {/* Perspective Date Header */}
+          <div className="px-8 py-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="flex items-center gap-6">
+              <div className="w-16 h-16 rounded-[1.5rem] bg-slate-900 flex flex-col items-center justify-center text-white shadow-xl shadow-slate-900/20 group relative overflow-hidden shrink-0">
+                <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/20 to-transparent"></div>
+                <span className="text-[14px] font-black text-white tracking-[0.1em] uppercase leading-none relative z-10">{format(currentDate, "EEE")}</span>
+              </div>
+              <div>
+                <h3 className="text-3xl font-black text-slate-900 tracking-tight">{format(currentDate, "M/d")}</h3>
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mt-2 flex items-center gap-2">
+                  <span className="w-2 h-2 bg-accent-600 rounded-full animate-pulse shadow-lg shadow-accent-600/40"></span>
+                  {dailyEvents.length} Total Assignments
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center bg-white/50 backdrop-blur-xl p-1.5 rounded-[1.5rem] border border-slate-200/50 shadow-sm">
+              <button onClick={() => setCurrentDate(addDays(currentDate, -1))} className="p-3 hover:bg-white hover:shadow-md rounded-xl transition-all"><Icons.ChevronLeft className="w-4 h-4 text-slate-600" /></button>
+              <button 
+                onClick={() => setIsDatePickerOpen(true)} 
+                className="px-8 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-2"
+              >
+                <Icons.Calendar className="w-3 h-3" />
+                <span>Date</span>
+              </button>
+              <button onClick={() => setCurrentDate(addDays(currentDate, 1))} className="p-3 hover:bg-white hover:shadow-md rounded-xl transition-all"><Icons.ChevronRight className="w-4 h-4 text-slate-600" /></button>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto no-scrollbar px-8 pb-32">
+            <div className="max-w-[2400px] mx-auto space-y-4">
+              {dailyEvents.length === 0 ? (
+                <div className="py-24 flex flex-col items-center justify-center text-center bg-white/40 backdrop-blur-sm rounded-[3rem] border border-slate-100 shadow-inner">
+                  <div className="w-20 h-20 bg-white rounded-3xl flex items-center justify-center mb-6 border border-slate-50 text-slate-200 shadow-xl"><Icons.Calendar className="w-8 h-8" /></div>
+                  <h4 className="text-xl font-black text-slate-900 tracking-tight">Focus on what matters.</h4>
+                  <p className="text-[13px] font-bold text-slate-400 mt-2">There are no events scheduled for this day.</p>
+                  <button
+                    onClick={() => onAddClick()}
+                    className="mt-8 px-8 py-3 bg-slate-900 text-white rounded-2xl text-[11px] font-black uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-xl shadow-slate-900/20"
+                  >
+                    Schedule First Event
+                  </button>
+                </div>
+              ) : dailyEvents.map((evt, idx) => {
+                const theme = pastelColors.find(c => c.id === evt.color_id) || pastelColors[0];
+                const cal = calendars.find(c => c.id === evt.calendar_id);
+                const lab = (cal?.labels || {})[evt.color_id] || theme.defaultLabel;
+                const parts = (evt.participants || []).map(pid => userList.find(u => u.id === pid)?.name).filter(Boolean);
+
+                return (
+                  <div key={evt.id} onClick={() => onEventClick(evt)} className="bg-white p-6 rounded-[2.25rem] border border-slate-100 shadow-sm hover:shadow-2xl hover:translate-y-[-4px] transition-all cursor-pointer group flex items-center justify-between gap-8 relative overflow-hidden">
+                    <div className="absolute left-0 top-0 bottom-0 w-3 shadow-[3px_0_15px_rgba(0,0,0,0.05)] transition-all group-hover:w-4" style={{ backgroundColor: theme.bg }}></div>
+                    <div className="flex-1 min-w-0 pl-6">
+                      <div className="flex items-center gap-3 mb-3 flex-wrap">
+                        <span className="text-[9px] font-black px-3 py-1.5 rounded-xl border border-black/5 uppercase tracking-[0.1em]" style={{ backgroundColor: theme.bg, color: theme.text }}>{lab}</span>
+                        <span className="text-[10px] font-black text-slate-400 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-100 uppercase tracking-widest">{cal?.name}</span>
+                        {evt.priority === 'high' && <span className="text-[9px] font-black text-white bg-red-500 px-2 py-1.5 rounded-xl shadow-lg shadow-red-500/20">PRIORITY</span>}
+                      </div>
+                      <h4 className="text-2xl font-black text-slate-900 truncate tracking-tight mb-2.5 group-hover:text-accent-600 transition-colors">{evt.title}</h4>
+                      <div className="flex flex-wrap items-center gap-x-8 gap-y-2 text-[12px] font-bold text-slate-400">
+                        <div className="flex items-center gap-2">
+                          <Icons.Clock className="w-4 h-4 text-slate-300" />
+                          <span className="text-slate-600">{evt.start_time || 'All-Day'}</span>
+                        </div>
+                        {evt.location && <div className="flex items-center gap-2"><Icons.MapPin className="w-4 h-4 text-slate-300" /> <span className="text-slate-600 truncate">{evt.location}</span></div>}
+                        {parts.length > 0 && (
+                          <div className="flex items-center gap-2">
+                            <Icons.Users className="w-4 h-4 text-slate-300" />
+                            <span className="text-slate-600">{parts.join(', ')}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-center p-3 text-slate-200 group-hover:text-slate-900 group-hover:translate-x-2 transition-all">
+                      <Icons.ChevronRight className="w-6 h-6" />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // -------------------------------------------------------------
+    // App Component
+    // -------------------------------------------------------------
+    const App = () => {
+      const [session, setSession] = useState(null);
+      const [loading, setLoading] = useState(true);
+      const [currentDate, setCurrentDate] = useState(new Date());
+      const [userList, setUserList] = useState([]);
+      const [calendars, setCalendars] = useState([]);
+      const [events, setEvents] = useState([]);
+      const [reports, setReports] = useState([]);
+      const [currentUserId, setCurrentUserId] = useState(null);
+
+      const [activeView, setActiveView] = useState('calendar');
+      const [isEventModalOpen, setIsEventModalOpen] = useState(false);
+      const [isLabelModalOpen, setIsLabelModalOpen] = useState(false);
+      const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+      const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
+      const [isCalModalOpen, setIsCalModalOpen] = useState(false);
+      const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+      const [selectedDate, setSelectedDate] = useState(null);
+      const [eventToEdit, setEventToEdit] = useState(null);
+      const [searchQuery, setSearchQuery] = useState('');
+      const [toastMessage, setToastMessage] = useState(null);
+      const [draggedCalId, setDraggedCalId] = useState(null);
+
+      useEffect(() => {
+        supabase.auth.getSession().then(({ data: { session } }) => { setSession(session); setCurrentUserId(session?.user?.id); });
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => { setSession(session); setCurrentUserId(session?.user?.id); if (!session) { setUserList([]); setCalendars([]); setEvents([]); setReports([]); } });
+        return () => subscription.unsubscribe();
+      }, []);
+
+      useEffect(() => {
+        if (session) {
+          fetchData();
+          const cleanup = setupSubscriptions();
+          return cleanup;
+        }
+      }, [session]);
+
+      const fetchProfiles = async () => {
+        const { data } = await supabase.from('profiles').select('*');
+        if (data) setUserList(data);
+      };
+
+      const fetchCalendars = async () => {
+        const { data } = await supabase.from('calendars').select('*').order('order_index', { ascending: true });
+        if (data) setCalendars(data);
+      };
+
+      const fetchEvents = async () => {
+        const { data } = await supabase.from('events').select('*');
+        if (data) setEvents(data);
+      };
+
+      const fetchReports = async () => {
+        const { data } = await supabase.from('reports').select('*').order('order_index', { ascending: true });
+        if (data) setReports(data);
+      };
+
+      const fetchData = async () => {
+        try {
+          setLoading(true);
+          await Promise.all([fetchProfiles(), fetchCalendars(), fetchEvents(), fetchReports()]);
+        } catch (err) { alert('Fetch Error: ' + err.message); } finally { setLoading(false); }
+      };
+
+      const setupSubscriptions = () => {
+        const handlePayload = (table, payload, setter) => {
+          const { eventType, new: newData, old: oldData } = payload;
+          setter(prev => {
+            if (!Array.isArray(prev)) return prev;
+            if (eventType === 'INSERT') {
+              if (prev.some(item => item.id === newData.id)) return prev;
+              return [...prev, newData];
+            } else if (eventType === 'UPDATE') {
+              return prev.map(item => item.id === newData.id ? newData : item);
+            } else if (eventType === 'DELETE') {
+              return prev.filter(item => item.id !== oldData.id);
+            }
+            return prev;
+          });
+        };
+
+        const channel = supabase.channel(`pwa_sync_${Date.now()}`)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, payload => handlePayload('events', payload, setEvents))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'calendars' }, payload => handlePayload('calendars', payload, setCalendars))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'reports' }, payload => {
+            if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
+              // For reports, we might need to re-sort or fetch because of order_index
+              fetchReports();
+            } else {
+              handlePayload('reports', payload, setReports);
+            }
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, payload => handlePayload('profiles', payload, setUserList))
+          .subscribe();
+
+        return () => {
+          supabase.removeChannel(channel);
+        };
+      };
+
+      const currentUser = useMemo(() => userList.find(u => u.id === currentUserId) || { id: currentUserId, name: 'Guest', is_admin: false, is_head: false }, [userList, currentUserId]);
+      
+      const ackCall = async (id) => {
+        await supabase.from('reports').update({ is_called: false }).eq('id', id);
+      };
+
+      const myCalledReport = useMemo(() => {
+        if (!currentUser || !currentUser.id || !reports) return null;
+        const myId = String(currentUser.id).toLowerCase();
+        return reports.find(r => String(r.user_id).toLowerCase() === myId && r.is_called);
+      }, [reports, currentUser]);
+
+      // Detect Lead adjustments to report times (Toast Notification)
+      const prevReportTimesRef = useRef({});
+      useEffect(() => {
+        try {
+          if (!currentUserId || !Array.isArray(reports)) return;
+          const myId = String(currentUserId).toLowerCase();
+          
+          reports.forEach(r => {
+            if (!r || !r.id) return;
+            if (String(r.user_id).toLowerCase() === myId && r.time_updated_at) {
+              const prev = prevReportTimesRef.current[r.id];
+              // Trigger toast ONLY if current timestamp is newer than what we previously saw
+              if (prev && prev !== r.time_updated_at) {
+                setToastMessage('부문장님이 보고 시간을 변경하셨습니다.');
+              }
+              prevReportTimesRef.current[r.id] = r.time_updated_at;
+            }
+          });
+        } catch (err) {
+          console.error('Toast Notification Error:', err);
+        }
+      }, [reports, currentUserId]);
+
+      const visibleCalendars = useMemo(() => calendars.filter(c => c.visibility === 'public' || c.owner_id === currentUserId || (Array.isArray(c.shared_with) && c.shared_with.includes(currentUserId)) || currentUser.is_admin), [calendars, currentUserId, currentUser]);
+      const [activeCalendars, setActiveCalendars] = useState([]);
+      
+      const headerText = useMemo(() => {
+        if (activeCalendars.length === 0) return '선택된 캘린더 없음';
+        if (activeCalendars.length === visibleCalendars.length && visibleCalendars.length > 0) return '전체 캘린더';
+        if (activeCalendars.length === 1) {
+          const cal = visibleCalendars.find(c => c.id === activeCalendars[0]);
+          return cal ? cal.name : '알 수 없는 캘린더';
+        }
+        const firstCal = visibleCalendars.find(c => c.id === activeCalendars[0]);
+        return firstCal ? `${firstCal.name} 외 ${activeCalendars.length - 1}개` : '다중 선택됨';
+      }, [activeCalendars, visibleCalendars]);
+
+      const [priorityFilter, setPriorityFilter] = useState(['high', 'medium', 'low']);
+      const [participantFilterIds, setParticipantFilterIds] = useState([]);
+
+      useEffect(() => { if (visibleCalendars.length > 0 && activeCalendars.length === 0) setActiveCalendars(visibleCalendars.map(c => c.id)); }, [visibleCalendars]);
+
+      const filteredEvents = useMemo(() => {
+        return events.filter(e => {
+          if (!activeCalendars.includes(e.calendar_id)) return false;
+          if (!priorityFilter.includes(e.priority)) return false;
+          if (participantFilterIds.length > 0 && !participantFilterIds.some(id => (e.participants || []).includes(id))) return false;
+          if (searchQuery.trim() && !e.title.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+          return true;
+        });
+      }, [events, activeCalendars, priorityFilter, participantFilterIds, searchQuery]);
+
+
+      const handleSaveEvent = async (data) => {
+        try {
+          const isNew = !eventToEdit;
+
+          // Sanitize payload: replace empty strings with null for DB compatibility
+          const sanitizedData = { ...data };
+          if (!sanitizedData.end_date) sanitizedData.end_date = null;
+          if (!sanitizedData.start_time) sanitizedData.start_time = null;
+          if (!sanitizedData.end_time) sanitizedData.end_time = null;
+          if (!sanitizedData.memo) sanitizedData.memo = null;
+          if (!sanitizedData.location) sanitizedData.location = null;
+
+          // Auto-add owner to participants if calendar is private
+          const targetCal = calendars.find(c => c.id === data.calendar_id);
+          if (targetCal && targetCal.visibility === 'private' && targetCal.owner_id) {
+            const currentParts = Array.isArray(sanitizedData.participants) ? sanitizedData.participants : [];
+            if (!currentParts.includes(targetCal.owner_id)) {
+              sanitizedData.participants = [...currentParts, targetCal.owner_id];
+            }
+          }
+
+          const payload = { ...sanitizedData, owner_id: currentUserId };
+          // If in copy mode (ID changed) or new event, use insert
+          const finalIsNew = isNew || (data.id && eventToEdit && data.id !== eventToEdit.id);
+
+          const { error } = finalIsNew
+            ? await supabase.from('events').insert([payload])
+            : await supabase.from('events').update(payload).eq('id', data.id);
+
+          if (error) throw error;
+
+          setIsEventModalOpen(false);
+          // fetchEvents(); // No need to fetch, subscription will handle it OR we could update local state for absolute speed
+          if (data && data.id) {
+             const payload = { ...sanitizedData, owner_id: currentUserId, id: data.id };
+             if (isNew) setEvents(prev => [...prev, payload]);
+             else setEvents(prev => prev.map(e => e.id === data.id ? payload : e));
+          }
+          setToastMessage(isNew ? "Event successfully created." : "Event successfully updated.");
+        } catch (err) {
+          console.error('Save Event Error:', err);
+          alert(`[ERROR] 일정 저장 실패: ${err.message}\n(입력 데이터를 확인해주세요)`);
+        }
+      };
+
+      const handleSaveMultiple = async (list) => {
+        try {
+          const sanitizedList = list.map(item => {
+            const sanitized = { ...item };
+            if (!sanitized.end_date) sanitized.end_date = null;
+            if (!sanitized.start_time) sanitized.start_time = null;
+            if (!sanitized.end_time) sanitized.end_time = null;
+            if (!sanitized.memo) sanitized.memo = null;
+            if (!sanitized.location) sanitized.location = null;
+            return sanitized;
+          });
+          const { error } = await supabase.from('events').insert(sanitizedList);
+          if (error) throw error;
+          setIsEventModalOpen(false);
+          fetchEvents();
+        } catch (err) {
+          alert(`복수 일정 저장 실패: ${err.message}`);
+        }
+      };
+
+      const handleSaveCalendar = async (data) => {
+        try {
+          const { error } = await supabase.from('calendars').insert({ ...data, owner_id: currentUserId, labels: {} });
+          if (error) alert('Create Error: ' + error.message);
+          else fetchCalendars();
+        } catch (err) { alert(err.message); }
+      };
+
+      const handleUpdateCalendar = async (id, data) => {
+        try {
+          const { error } = await supabase.from('calendars').update(data).eq('id', id);
+          if (error) alert('Update Error: ' + error.message);
+          else fetchCalendars();
+        } catch (err) { alert(err.message); }
+      };
+
+      const handleSaveLabels = async (id, labels) => {
+        try {
+          const { error } = await supabase.from('calendars').update({ labels }).eq('id', id);
+          if (error) alert('Label Error: ' + error.message);
+          else fetchCalendars();
+        } catch (err) { alert(err.message); }
+      };
+
+      const handleDeleteCalendar = async (id) => {
+        if (!confirm('복구 불가능합니다. 캘린더를 삭제하시겠습니까?')) return;
+        try {
+          const { error } = await supabase.from('calendars').delete().eq('id', id);
+          if (error) alert('Delete Error: ' + error.message);
+          else fetchCalendars();
+        } catch (err) { alert(err.message); }
+      };
+
+      const handleDeleteEvent = async (id, rid, bid) => {
+        try {
+          const { error } = await (
+            bid ? supabase.from('events').delete().eq('base_id', bid) :
+            rid ? supabase.from('events').delete().eq('recurrence_id', rid) : 
+            supabase.from('events').delete().eq('id', id)
+          );
+          if (error) throw error;
+          setIsEventModalOpen(false);
+          fetchEvents();
+        } catch (err) {
+          alert(`일정 삭제 실패: ${err.message}`);
+        }
+      };
+
+      const handleCalendarDragStart = (id) => { setDraggedCalId(id); };
+      const handleCalendarDragOver = (e) => { e.preventDefault(); };
+      const handleCalendarDrop = async (targetId) => {
+        if (!draggedCalId || draggedCalId === targetId) return;
+        const items = [...visibleCalendars];
+        const draggedIdx = items.findIndex(c => c.id === draggedCalId);
+        const targetIdx = items.findIndex(c => c.id === targetId);
+        if (draggedIdx === -1 || targetIdx === -1) return;
+
+        const [movedItem] = items.splice(draggedIdx, 1);
+        items.splice(targetIdx, 0, movedItem);
+
+        const updatedItems = items.map((c, i) => ({ ...c, order_index: i }));
+        // Update local state for immediate feedback
+        setCalendars(prev => {
+          const newCals = [...prev];
+          updatedItems.forEach(u => {
+            const idx = newCals.findIndex(nc => nc.id === u.id);
+            if (idx !== -1) newCals[idx] = u;
+          });
+          return newCals.sort((a, b) => (a.order_index || 0) - (b.order_index || 0));
+        });
+        setDraggedCalId(null);
+
+        // Batch update in DB
+        try {
+          for (const item of updatedItems) {
+            await supabase.from('calendars').update({ order_index: item.order_index }).eq('id', item.id);
+          }
+        } catch (err) { console.error('Sort Save Error:', err); }
+      };
+
+      const syncReportToCalendar = async (report) => {
+        try {
+          if (!report || !report.topic) return;
+          
+          const targetTitle = `[REPORT] ${report.topic}`;
+          // Find existing event for this report to avoid duplicates
+          const existingEvent = events.find(e => 
+            e.title === targetTitle && 
+            e.start_date === report.date && 
+            e.owner_id === report.user_id
+          );
+
+          const targetCal = calendars.find(c => c.owner_id === report.user_id) || calendars[0];
+          if (!targetCal) {
+            console.warn('Sync failed: No target calendar found for user');
+            return;
+          }
+
+          const [startT, endT] = (report.expected_time || "").split(" ~ ");
+          const defaultColor = (typeof pastelColors !== 'undefined' && pastelColors[7]) ? pastelColors[7].id : 'c8';
+
+          const payload = {
+            title: targetTitle,
+            start_date: report.date,
+            start_time: startT || null,
+            end_time: endT || null,
+            calendar_id: targetCal.id,
+            owner_id: report.user_id,
+            color_id: defaultColor,
+            memo: report.org ? `Org: ${report.org}` : null,
+            location: null,
+            end_date: report.date
+          };
+
+          if (existingEvent) {
+            const { error } = await supabase.from('events').update(payload).eq('id', existingEvent.id);
+            if (error) console.error('Sync Update Error:', error);
+          } else {
+            const { error } = await supabase.from('events').insert([payload]);
+            if (error) console.error('Sync Insert Error:', error);
+          }
+          
+          // Re-fetch events to ensure UI sync
+          fetchEvents();
+        } catch (err) {
+          console.error('Critical Error in syncReportToCalendar:', err);
+        }
+      };
+
+      if (!session) return <Login />;
+      if (loading) return <div className="h-screen w-screen flex flex-col items-center justify-center bg-white"><div className="w-12 h-12 border-4 border-brand-200 border-t-brand-800 rounded-full animate-spin mb-4"></div><p className="text-brand-400 font-extrabold text-[11px] uppercase tracking-widest animate-pulse">Syncing Secure Data...</p></div>;
+
+      return (
+        <div className="h-full w-full flex bg-slate-50 text-slate-800 font-medium overflow-hidden">
+          <ToastAlert message={toastMessage} onClose={() => setToastMessage(null)} />
+
+          {/* Desktop Perspective Sidebar */}
+          <aside className="hidden md:flex flex-col w-80 bg-white/50 backdrop-blur-3xl border-r border-slate-200 z-40">
+            <div className="p-10 flex items-center justify-between">
+              <div className="flex flex-col">
+                <h1 className="text-2xl font-black tracking-[-0.05em] text-slate-900 flex items-center gap-2">
+                  <span className="w-8 h-8 bg-accent-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-accent-600/20"><Icons.Calendar className="w-5 h-5" /></span>
+                  Support Div. CAL
+                </h1>
+                <p className="text-[10px] font-black text-slate-400 normal-case tracking-widest mt-2 pl-10">by KAY v1.0</p>
+              </div>
+            </div>
+
+            <div className="flex-1 px-6 space-y-10 overflow-y-auto no-scrollbar pt-12 pb-2">
+              {/* Main Navigation */}
+              <div className="space-y-1">
+                <h3 className="px-5 mb-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] animate-fade-in">Menu</h3>
+                <button onClick={() => setActiveView('calendar')} className={`group w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl text-[13px] font-bold transition-all duration-300 ${activeView === 'calendar' ? 'bg-white shadow-md text-accent-600 border border-slate-200/60' : 'text-slate-500 hover:bg-white hover:shadow-sm hover:text-slate-900'}`}>
+                  <div className={`p-2 rounded-xl transition-all ${activeView === 'calendar' ? 'bg-accent-600 text-white' : 'bg-slate-100 text-slate-400 group-hover:bg-slate-200 group-hover:text-slate-600'}`}><Icons.Calendar /></div>
+                  Calendar
+                </button>
+                <button onClick={() => setActiveView('list')} className={`group w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl text-[13px] font-bold transition-all duration-300 ${activeView === 'list' ? 'bg-white shadow-md text-accent-600 border border-slate-200/60' : 'text-slate-500 hover:bg-white hover:shadow-sm hover:text-slate-900'}`}>
+                  <div className={`p-2 rounded-xl transition-all ${activeView === 'list' ? 'bg-accent-600 text-white' : 'bg-slate-100 text-slate-400 group-hover:bg-slate-200 group-hover:text-slate-600'}`}><Icons.List /></div>
+                  Daily Feed
+                </button>
+                <button onClick={() => setActiveView('report')} className={`group w-full flex items-center justify-between px-5 py-3.5 rounded-2xl text-[13px] font-bold transition-all duration-300 ${activeView === 'report' ? 'bg-white shadow-md text-accent-600 border border-slate-200/60' : 'text-slate-500 hover:bg-white hover:shadow-sm hover:text-slate-900'}`}>
+                  <div className="flex items-center gap-4">
+                    <div className={`p-2 rounded-xl transition-all ${activeView === 'report' ? 'bg-accent-600 text-white' : 'bg-slate-100 text-slate-400 group-hover:bg-slate-200 group-hover:text-slate-600'}`}><Icons.Clock /></div>
+                    Live Queue
+                  </div>
+                  {reports.length > 0 && <span className="flex items-center justify-center w-5 h-5 bg-accent-600 text-white text-[9px] font-black rounded-lg shadow-lg shadow-accent-600/30">{reports.length}</span>}
+                </button>
+              </div>
+
+              <div className="relative group">
+                <div className="bg-white/50 border border-slate-200 rounded-2xl p-4 shadow-sm group-hover:border-indigo-600/30 transition-all">
+                  <div className="flex justify-between items-center mb-4">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Active Workspace</span>
+                    <button onClick={() => setIsCalModalOpen(true)} className="p-1.5 bg-slate-100 hover:bg-slate-900 hover:text-white rounded-lg transition-all"><Icons.Plus className="w-3 h-3" /></button>
+                  </div>
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto no-scrollbar">
+                    {visibleCalendars.length === 0 ? <p className="text-[11px] font-bold text-slate-300 py-4 text-center">No resources found.</p> : visibleCalendars.map(c => (
+                      <div 
+                        key={c.id} 
+                        draggable="true"
+                        onDragStart={() => handleCalendarDragStart(c.id)}
+                        onDragOver={handleCalendarDragOver}
+                        onDrop={() => handleCalendarDrop(c.id)}
+                        onClick={() => setActiveCalendars(prev => prev.includes(c.id) ? prev.filter(x => x !== c.id) : [...prev, c.id])} 
+                        className={`group/item flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all border ${draggedCalId === c.id ? 'opacity-20 scale-95 border-dashed border-indigo-400' : activeCalendars.includes(c.id) ? 'bg-indigo-50/50 border-indigo-100' : 'bg-transparent border-transparent hover:bg-white'}`}
+                      >
+                        <div className="cursor-grab active:cursor-grabbing text-slate-200 group-hover/item:text-indigo-400 transition-colors">
+                          <Icons.Grip className="w-3.5 h-3.5" />
+                        </div>
+                        <div className={`w-4 h-4 rounded-lg border-2 flex items-center justify-center transition-all ${activeCalendars.includes(c.id) ? 'bg-indigo-600 border-indigo-600' : 'bg-slate-200 border-slate-300'}`}>
+                          {activeCalendars.includes(c.id) && <Icons.Check className="w-2.5 h-2.5 text-white" />}
+                        </div>
+                        <span className={`text-[12px] font-bold truncate transition-colors ${activeCalendars.includes(c.id) ? 'text-indigo-900' : 'text-slate-400'}`}>{c.name}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-8 border-t border-slate-100 bg-white/30 space-y-3">
+              <button onClick={() => setIsLabelModalOpen(true)} className="w-full flex items-center gap-4 px-4 py-3 text-[13px] font-bold text-slate-500 hover:text-slate-900 transition-colors group">
+                <Icons.Settings className="w-4 h-4 text-slate-400 group-hover:rotate-45 transition-transform" />
+                <span>Label Setting</span>
+              </button>
+              {currentUser.is_admin && (
+                <button onClick={() => setIsUserModalOpen(true)} className="w-full flex items-center gap-4 px-4 py-3 text-[13px] font-bold text-accent-600 hover:text-accent-700 transition-colors group">
+                  <Icons.User className="w-4 h-4" />
+                  <span>Admin Ops</span>
+                </button>
+              )}
+
+              {/* Minimalist Profile Popover Trigger */}
+              <div onClick={() => setIsAccountModalOpen(true)} className="pt-4 border-t border-slate-100 flex items-center gap-4 px-2 cursor-pointer group/profile">
+                <div className="w-10 h-10 rounded-2xl bg-slate-900 flex items-center justify-center text-white text-[13px] font-black shadow-lg group-hover/profile:scale-110 transition-all duration-300">
+                  {currentUser?.name ? currentUser.name[0] : 'U'}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[13px] font-black text-slate-900 truncate tracking-tight group-hover/profile:text-accent-600 transition-colors">{currentUser?.name || 'User'}</p>
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest truncate">{currentUser?.org || 'Personal'}</p>
+                </div>
+                <div className="text-slate-200 group-hover/profile:text-slate-400 transition-colors"><Icons.ChevronRight className="w-4 h-4" /></div>
+              </div>
+            </div>
+          </aside>
+
+          <main className="flex-1 flex flex-col min-w-0 relative bg-slate-50">
+            {/* Refined Two-Row Toolbar */}
+            <div className="sticky top-0 z-30 px-6 py-4 md:px-10 md:py-6 flex flex-col gap-3 animate-fade-in pointer-events-none">
+              
+              {/* Row 1: Context Header & Primary Controls */}
+              <div className="flex items-center justify-between px-2 py-2 pointer-events-auto w-full max-w-[2400px] mx-auto">
+                <div className="flex items-center gap-4">
+                  <div className="flex flex-col">
+                    <h2 className="text-xl md:text-2xl font-black text-slate-900 tracking-tighter flex items-center gap-3">
+                       <span className="w-2.5 h-2.5 bg-accent-600 rounded-full animate-pulse"></span>
+                       {headerText}
+                    </h2>
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] mt-1 ml-5.5">
+                      {activeView === 'calendar' ? format(currentDate, "MMMM yyyy") : format(currentDate, "MMMM dd, yyyy")}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 md:gap-4">
+                  <div className="flex items-center bg-white/50 backdrop-blur-xl p-1 rounded-2xl border border-slate-200/40 shadow-sm">
+                    <button onClick={() => setCurrentDate(addMonths(currentDate, -1))} className="p-2.5 hover:bg-white hover:shadow-md rounded-xl transition-all"><Icons.ChevronLeft className="w-4 h-4 text-slate-600" /></button>
+                    <button onClick={() => setCurrentDate(new Date())} className="px-5 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 hover:text-slate-900 transition-colors">Today</button>
+                    <button onClick={() => setCurrentDate(addMonths(currentDate, 1))} className="p-2.5 hover:bg-white hover:shadow-md rounded-xl transition-all"><Icons.ChevronRight className="w-4 h-4 text-slate-600" /></button>
+                  </div>
+
+                  <button 
+                    onClick={() => { setEventToEdit(null); setSelectedDate(currentDate); setIsEventModalOpen(true); }}
+                    className="bg-slate-900 text-white px-6 md:px-8 py-3.5 md:py-4 rounded-[1.25rem] text-[11px] font-black uppercase tracking-widest flex items-center gap-2.5 shadow-2xl shadow-slate-900/20 hover:bg-slate-800 hover:scale-105 active:scale-95 transition-all"
+                  >
+                    <Icons.Plus className="w-4 h-4" />
+                    <span className="hidden sm:inline">신규 일정 등록</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Row 2: Fluid Filtering Surface */}
+              <div className="flex flex-wrap items-center gap-4 bg-white/70 backdrop-blur-3xl px-8 py-4 rounded-3xl border border-white shadow-2xl shadow-slate-200/30 pointer-events-auto w-full max-w-[2400px] mx-auto">
+                
+                {/* Priority Selection */}
+                <div className="flex items-center gap-1.5 bg-slate-100/50 p-1 rounded-2xl border border-slate-200/20">
+                  {['high', 'medium', 'low'].map(p => (
+                    <button
+                      key={p}
+                      onClick={() => setPriorityFilter(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p])}
+                      className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${priorityFilter.includes(p) ? 'bg-white shadow-lg text-slate-900 opacity-100' : 'opacity-30 grayscale hover:opacity-100 hover:text-slate-600'}`}
+                      style={{ color: priorityFilter.includes(p) ? (p === 'high' ? '#ef4444' : p === 'medium' ? '#f97316' : '#22c55e') : '' }}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="w-px h-8 bg-slate-200/50 hidden lg:block"></div>
+
+                {/* keyword Intelligence Search */}
+                <div className="relative flex-1 min-w-[200px]">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300"><Icons.Search className="w-4.5 h-4.5" /></div>
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    placeholder="Search keywords, locations, or participants..."
+                    className="w-full bg-slate-100/30 pl-12 pr-6 py-3 text-[14px] font-bold text-slate-900 outline-none rounded-2xl placeholder:text-slate-300 border border-transparent focus:border-slate-200 focus:bg-white transition-all"
+                  />
+                </div>
+
+                <div className="w-px h-8 bg-slate-200/50 hidden lg:block"></div>
+
+                {/* Advanced Participant Filter */}
+                <div className="flex items-center gap-4">
+                   <div className="hidden lg:flex flex-col">
+                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Active Search</span>
+                      <span className="text-[10px] font-bold text-slate-900">People</span>
+                   </div>
+                   <ParticipantSelector selectedIds={participantFilterIds} onChange={setParticipantFilterIds} userList={userList} />
+                </div>
+
+              </div>
+            </div>
+
+            {/* Dynamic Canvas Area */}
+            <div className="flex-1 overflow-hidden relative">
+              {activeView === 'calendar' && (
+                <CalendarView
+                  currentDate={currentDate}
+                  events={filteredEvents}
+                  allEvents={events}
+                  userList={userList}
+                  onDateClick={(d) => { setSelectedDate(d); setEventToEdit(null); setIsEventModalOpen(true); }}
+                  onEventClick={(e) => { setEventToEdit(e); setIsEventModalOpen(true); }}
+                  calendars={calendars}
+                />
+              )}
+              {activeView === 'list' && (
+                <DayFeedView
+                  events={filteredEvents}
+                  currentDate={currentDate}
+                  setCurrentDate={setCurrentDate}
+                  onEventClick={(e) => { setEventToEdit(e); setIsEventModalOpen(true); }}
+                  onAddClick={() => { setEventToEdit(null); setSelectedDate(currentDate); setIsEventModalOpen(true); }}
+                  calendars={calendars}
+                  userList={userList}
+                  setIsDatePickerOpen={setIsDatePickerOpen}
+                />
+              )}
+              {activeView === 'report' && (
+                <ReportQueueView
+                  currentDate={currentDate}
+                  currentUser={currentUser}
+                  userList={userList}
+                  reports={reports}
+                  setReports={setReports}
+                  syncReportToCalendar={syncReportToCalendar}
+                  events={events}
+                  calendars={calendars}
+                  supabase={supabase}
+                  setCurrentDate={setCurrentDate}
+                  setIsDatePickerOpen={setIsDatePickerOpen}
+                />
+              )}
+            </div>
+
+            {/* Mobile Perspective Navigation */}
+            <footer className="md:hidden fixed bottom-0 left-0 right-0 h-20 bg-white/80 backdrop-blur-2xl border-t border-slate-200 flex items-center justify-around px-4 z-50 pb-safe shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+              <button onClick={() => setActiveView('calendar')} className={`flex flex-col items-center gap-1.5 transition-all ${activeView === 'calendar' ? 'text-accent-600 scale-110' : 'text-slate-400'}`}>
+                <div className={`p-2 rounded-xl ${activeView === 'calendar' ? 'bg-accent-600/10' : ''}`}><Icons.Calendar /></div>
+                <span className="text-[9px] font-black uppercase tracking-widest">Calendar</span>
+              </button>
+              <button onClick={() => setActiveView('list')} className={`flex flex-col items-center gap-1.5 transition-all ${activeView === 'list' ? 'text-accent-600 scale-110' : 'text-slate-400'}`}>
+                <div className={`p-2 rounded-xl ${activeView === 'list' ? 'bg-accent-600/10' : ''}`}><Icons.List /></div>
+                <span className="text-[9px] font-black uppercase tracking-widest">Feed</span>
+              </button>
+              <button onClick={() => setActiveView('report')} className={`relative flex flex-col items-center gap-1.5 transition-all ${activeView === 'report' ? 'text-accent-600 scale-110' : 'text-slate-400'}`}>
+                <div className={`p-2 rounded-xl ${activeView === 'report' ? 'bg-accent-600/10' : ''}`}><Icons.Clock /></div>
+                <span className="text-[9px] font-black uppercase tracking-widest">Queue</span>
+                {reports.length > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white shadow-sm"></span>}
+              </button>
+            </footer>
+          </main>
+
+          {/* Global Context Modals */}
+          <EventModal
+            isOpen={isEventModalOpen}
+            onClose={() => setIsEventModalOpen(false)}
+            onSave={handleSaveEvent}
+            onSaveMultiple={handleSaveMultiple}
+            onDelete={handleDeleteEvent}
+            selectedDate={selectedDate}
+            eventToEdit={eventToEdit}
+            userList={userList}
+            visibleCalendars={visibleCalendars}
+            currentUser={currentUser}
+          />
+
+          <CalendarManagementModal
+            isOpen={isCalModalOpen}
+            onClose={() => setIsCalModalOpen(false)}
+            calendars={calendars}
+            userList={userList}
+            currentUser={currentUser}
+            onAdd={handleSaveCalendar}
+            onDelete={handleDeleteCalendar}
+            onUpdate={handleUpdateCalendar}
+          />
+
+          <LabelSettingsModal
+            isOpen={isLabelModalOpen}
+            onClose={() => setIsLabelModalOpen(false)}
+            activeCalendar={calendars.find(c => c.id === activeCalendars[0])}
+            currentUser={currentUser}
+            onSaveLabels={handleSaveLabels}
+          />
+
+          <UserManagementModal
+            isOpen={isUserModalOpen}
+            onClose={() => setIsUserModalOpen(false)}
+            userList={userList}
+            supabase={supabase}
+          />
+
+          <AccountSettingsModal
+            isOpen={isAccountModalOpen}
+            onClose={() => setIsAccountModalOpen(false)}
+            currentUser={currentUser}
+            supabase={supabase}
+          />
+
+          <DatePickerModal
+            isOpen={isDatePickerOpen}
+            onClose={() => setIsDatePickerOpen(false)}
+            currentDate={currentDate}
+            setCurrentDate={setCurrentDate}
+          />
+
+          {/* Global Emergency Call Portal - Placed at the very end to ensure top visibility */}
+          {myCalledReport && (
+            <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+              <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-2xl animate-pulse"></div>
+              <div className="bg-white rounded-[3rem] w-full max-w-sm p-10 shadow-2xl relative z-[10001] text-center border-4 border-red-500 animate-scale-up">
+                <div className="w-24 h-24 bg-red-500 text-white rounded-full flex items-center justify-center mx-auto mb-8 shadow-xl shadow-red-500/40 animate-bounce">
+                  <Icons.Bell className="w-12 h-12" />
+                </div>
+                <h2 className="text-3xl font-black text-slate-900 tracking-tighter mb-8">부문장님 호출</h2>
+                <div className="bg-slate-50 p-6 rounded-3xl border border-slate-100 mb-8 text-left">
+                  <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">호출된 안건</div>
+                  <div className="text-lg font-black text-slate-900">{myCalledReport.topic}</div>
+                </div>
+                <button 
+                  onClick={() => ackCall(myCalledReport.id)}
+                  className="w-full bg-slate-900 text-white py-5 rounded-2xl font-black text-sm uppercase tracking-widest shadow-2xl shadow-slate-900/40 hover:scale-105 active:scale-95 transition-all"
+                >
+                  확인했습니다
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+
+  </script>
+</body>
+
+</html>
